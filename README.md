@@ -34,6 +34,18 @@ The database is Neon Postgres (project `formbloom`, branch `production`), set up
 
 The web app runs on http://localhost:5173 and the API on http://localhost:4000. In development Vite forwards `/api/*` to the API, so the browser only talks to one origin.
 
+## API
+
+| Request                     | What it does                  |
+| --------------------------- | ----------------------------- |
+| `GET /health`               | API and database status       |
+| `GET /forms`                | List forms, newest edit first |
+| `POST /forms`               | Create a form                 |
+| `GET /forms/:id`            | One form                      |
+| `PATCH /forms/:id`          | Rename, archive or restore    |
+| `DELETE /forms/:id`         | Delete for good               |
+| `POST /forms/:id/duplicate` | Copy as a new draft           |
+
 ## Scripts
 
 | Command             | What it does               |

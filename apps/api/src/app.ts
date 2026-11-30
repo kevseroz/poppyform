@@ -1,9 +1,11 @@
 import cors from 'cors'
-import express, { type ErrorRequestHandler } from 'express'
+import express from 'express'
 import helmet from 'helmet'
 import type { Health } from '@formbloom/shared'
 import { prisma } from './db'
 import { env } from './env'
+import { formsRouter } from './forms/routes'
+import { errorHandler, notFound } from './http'
 
 export function createApp() {
   const app = express()
@@ -28,14 +30,9 @@ export function createApp() {
     res.status(database === 'up' ? 200 : 503).json(body)
   })
 
-  app.use((_req, res) => {
-    res.status(404).json({ error: 'Not found' })
-  })
+  app.use('/forms', formsRouter)
 
-  const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
-    console.error(err)
-    res.status(500).json({ error: 'Something went wrong' })
-  }
+  app.use(notFound)
   app.use(errorHandler)
 
   return app

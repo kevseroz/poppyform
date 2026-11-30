@@ -58,10 +58,10 @@ export function Home() {
           <Status name="Database" state={dbState} />
         </p>
         <Link
-          to="/design"
+          to="/forms"
           className="w-fit rounded-sm text-sm font-medium text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          Base components →
+          Go to your forms →
         </Link>
       </main>
     </div>

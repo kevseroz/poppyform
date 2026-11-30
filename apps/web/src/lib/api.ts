@@ -1,7 +1,41 @@
+import { apiErrorSchema, type ApiErrorBody } from '@formbloom/shared'
+
 const baseUrl = import.meta.env.VITE_API_URL ?? '/api'
 
-export async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${baseUrl}${path}`, { credentials: 'include', ...init })
-  if (!res.ok) throw new Error(`Request failed: ${res.status}`)
-  return res.json() as Promise<T>
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly issues?: ApiErrorBody['issues'],
+  ) {
+    super(message)
+  }
+}
+
+type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown }
+
+export async function api(path: string, { method = 'GET', body }: Options = {}): Promise<unknown> {
+  let res: Response
+  try {
+    res = await fetch(`${baseUrl}${path}`, {
+      method,
+      credentials: 'include',
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'Can’t reach the server. Check your connection and try again.')
+  }
+
+  if (res.status === 204) return undefined
+  const data: unknown = await res.json().catch(() => undefined)
+  if (!res.ok) {
+    const parsed = apiErrorSchema.safeParse(data)
+    throw new ApiError(
+      res.status,
+      parsed.success ? parsed.data.error : 'Something went wrong. Try again.',
+      parsed.success ? parsed.data.issues : undefined,
+    )
+  }
+  return data
 }

@@ -9,3 +9,24 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum FormStatus {
+  draft
+  published
+  archived
+}
+
+model Form {
+  id           String     @id @default(uuid()) @db.Uuid
+  title        String     @default("Untitled form")
+  /// Public link code (formbloom.app/f/<slug>). Random, so renaming never breaks a shared link.
+  slug         String     @unique
+  status       FormStatus @default(draft)
+  theme        Json       @default("{}")
+  /// Questions and logic rules, validated by the Zod schemas in packages/shared.
+  draftContent Json       @default("{\"questions\":[],\"rules\":[]}")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@index([updatedAt(sort: Desc)])
+}

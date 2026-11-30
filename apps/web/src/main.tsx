@@ -1,16 +1,27 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
+import { GuestOnly, RequireAuth } from '@/components/RequireAuth'
+import { meKey } from '@/features/auth/queries'
 import { ApiError } from '@/lib/api'
 import { DesignSystem } from '@/pages/DesignSystem'
 import { FormPage } from '@/pages/FormPage'
 import { FormsPage } from '@/pages/FormsPage'
 import { Home } from '@/pages/Home'
+import { LoginPage } from '@/pages/LoginPage'
 import { NotFound } from '@/pages/NotFound'
+import { SignupPage } from '@/pages/SignupPage'
 import './index.css'
 
-const queryClient = new QueryClient({
+/** A 401 from any request means the session ended: mark logged out, and RequireAuth redirects. */
+function onError(err: Error) {
+  if (err instanceof ApiError && err.status === 401) queryClient.setQueryData(meKey, null)
+}
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError }),
+  mutationCache: new MutationCache({ onError }),
   defaultOptions: {
     queries: {
       staleTime: 30_000,
@@ -23,9 +34,21 @@ const queryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
-  { path: '/forms', element: <FormsPage /> },
-  { path: '/forms/:id', element: <FormPage /> },
   { path: '/design', element: <DesignSystem /> },
+  {
+    element: <GuestOnly />,
+    children: [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/signup', element: <SignupPage /> },
+    ],
+  },
+  {
+    element: <RequireAuth />,
+    children: [
+      { path: '/forms', element: <FormsPage /> },
+      { path: '/forms/:id', element: <FormPage /> },
+    ],
+  },
   { path: '*', element: <NotFound /> },
 ])
 

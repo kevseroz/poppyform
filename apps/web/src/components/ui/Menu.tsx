@@ -9,11 +9,14 @@ export function Menu({
   items,
   children,
   className,
+  bare = false,
 }: {
   label: string
   items: MenuItem[]
   children: ReactNode
   className?: string
+  /** Skip the round icon-button look, for a trigger with text in it. */
+  bare?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -63,7 +66,8 @@ export function Menu({
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
         className={cn(
-          'grid size-9 place-items-center rounded-full text-text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text aria-expanded:bg-surface-muted',
+          'rounded-full transition-colors duration-150 hover:bg-surface-muted aria-expanded:bg-surface-muted',
+          !bare && 'grid size-9 place-items-center text-text-muted hover:text-text',
           'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
           className,
         )}

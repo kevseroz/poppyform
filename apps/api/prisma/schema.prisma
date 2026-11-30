@@ -16,8 +16,20 @@ enum FormStatus {
   archived
 }
 
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  /// Stored lowercase, so "Ada@Mail.com" and "ada@mail.com" are one account.
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  forms        Form[]
+}
+
 model Form {
   id           String     @id @default(uuid()) @db.Uuid
+  ownerId      String     @db.Uuid
+  owner        User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   title        String     @default("Untitled form")
   /// Public link code (formbloom.app/f/<slug>). Random, so renaming never breaks a shared link.
   slug         String     @unique
@@ -28,5 +40,5 @@ model Form {
   createdAt    DateTime   @default(now())
   updatedAt    DateTime   @updatedAt
 
-  @@index([updatedAt(sort: Desc)])
+  @@index([ownerId, updatedAt(sort: Desc)])
 }

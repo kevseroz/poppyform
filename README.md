@@ -27,6 +27,7 @@ Requires Node 22.
 ```bash
 npm install
 neon env pull        # writes DATABASE_URL and DATABASE_URL_UNPOOLED to .env.local (needs `neon login`)
+echo "JWT_SECRET=$(openssl rand -base64 48)" > apps/api/.env
 npm run dev
 ```
 

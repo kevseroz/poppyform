@@ -60,3 +60,51 @@ What each stage built, why it was built that way, and what else could have been 
 - **Auto-increment ids** instead of uuid: shorter, but they reveal how many forms exist and are easy to enumerate.
 - **Soft delete** (`deletedAt`): undo becomes possible, but every query has to filter it. Archive already covers "hide it but keep it".
 - **Search and pagination on the server:** not needed while one person has tens of forms. They will be needed for the responses table (Aşama 6).
+
+## Aşama 2: Accounts
+
+**What we did**
+
+- **User table** and `Form.ownerId`, in three migrations:
+  1. `add_users`: add `User` and an optional `ownerId`.
+  2. Existing forms without an owner were deleted (they were test forms).
+  3. `require_form_owner`: make `ownerId` required.
+
+  This **expand → backfill → contract** order is how a column is made required on a table that already has rows. A single "add required column" fails as soon as one row exists. Deleting a user deletes their forms (`onDelete: Cascade`).
+
+- **Sign up / log in:** the password is hashed with bcrypt (cost 12). The server then signs a JWT (`sub` = user id, 7 days, HS256) and puts it in a cookie: `HttpOnly`, `Secure` in production, `SameSite=Lax`.
+- **`requireAuth` middleware:** reads the cookie and verifies the token with the algorithm pinned, then puts `userId` on the request. Without a valid token it answers 401.
+- **Authorization:** every forms query has `ownerId: <you>` in its `where`. Someone else's form is a 404 because the query simply finds nothing. That is safer than loading the form and then checking the owner, because there's no code path that can forget the check.
+- **Endpoints:**
+
+  | Request               | Success             | Errors                          |
+  | --------------------- | ------------------- | ------------------------------- |
+  | `POST /auth/register` | 201 + cookie        | 400, **409** (email taken), 429 |
+  | `POST /auth/login`    | 200 + cookie        | 400, 401, **429**               |
+  | `POST /auth/logout`   | 204, cookie cleared |                                 |
+  | `GET /auth/me`        | 200, the user       | 401                             |
+  | every `/forms` route  | as before           | **401** when logged out         |
+
+- **Web:**
+  - `useMe()` asks the server who is logged in (`null` when nobody).
+  - `<RequireAuth>` wraps the private pages and redirects to `/login?next=…`.
+  - Any 401 anywhere marks the user logged out, so an expired session goes back to log-in.
+  - Log-out clears all cached data, so the next account never sees the previous one's forms.
+
+**Why**
+
+- **httpOnly cookie, not localStorage:** JavaScript on the page can read localStorage, so one XSS bug would leak every token. An httpOnly cookie can't be read by scripts at all.
+- **SameSite=Lax + JSON only:** the browser doesn't send the cookie on cross-site POSTs, and the API refuses form-encoded bodies (415). Together they block CSRF without a CSRF token.
+- **Same message for wrong email and wrong password**, and bcrypt runs even when the email doesn't exist (against a dummy hash). Neither the text nor the response time tells an attacker whether an email has an account.
+- **bcrypt cost 12** ≈ 250 ms per check: fine for one login, very slow for a million guesses. The 72-byte limit is enforced, because bcrypt would silently ignore the rest of a longer password.
+- **Rate limit:** 10 tries per 15 minutes per IP on log-in and sign-up. Successful log-ins don't count.
+- **`next` is checked** (`/forms`, never `//evil.com`), so the log-in page can't be used as an open redirect.
+- **Algorithm pinned** to HS256 when verifying, so a token claiming `alg: none` is rejected (tested).
+
+**Alternatives**
+
+- **Database sessions** (a `Session` table, cookie holds a random id): log-out and "log out everywhere" take effect at once. The cost is a database read on every request. A JWT can't be revoked before it expires (7 days here).
+- **Short access token + refresh token:** limits the damage of a stolen token, but adds rotation logic.
+- **Argon2id** instead of bcrypt: the newer recommendation, but it needs a native module. bcryptjs is pure JS and deploys anywhere.
+- **Neon Auth / Auth.js / Clerk:** ready-made and safer to ship, but the point of this stage was to learn how auth works by building it.
+- **Deployment note (Aşama 8):** the browser must talk to one site, so Vercel will forward `/api/*` to Render. Set `TRUST_PROXY=2` there so the rate limiter sees the real client IP.

@@ -18,3 +18,7 @@ Three directions compared on the dashboard (form list) in a throwaway `/proto.ht
 
 - **Quiet** (dense table, cool greys, blue accent, Geist): clean and efficient but anonymous. It looks like every admin tool, so it does little for a portfolio.
 - **Editorial** (large Instrument Serif headlines, hairline rows, ink on paper, green accent): the most distinctive, but a display serif is hard to carry into the builder's dense three-panel layout, and the green accent clashes with green "success" states.
+
+## Screen sketches
+
+Rough sketches of the builder, the fill screen and the response summary, in the Bloom look with numbered notes on how each part behaves. They are a dev-only page: run `npm run dev` and open http://localhost:5173/sketches.html. They are not part of the production build.

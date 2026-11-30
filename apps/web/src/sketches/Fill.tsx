@@ -1,15 +1,15 @@
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import { N, Notes } from './Note'
 
-// One example form theme, picked by the form owner in the Theme tab. Not the app's own colors.
+// The default form theme (Bloom colors). Form owners can change it in the Theme tab.
 const theme = {
-  '--f-bg': 'oklch(0.97 0.02 200)',
-  '--f-text': 'oklch(0.25 0.03 220)',
-  '--f-muted': 'oklch(0.48 0.03 220)',
-  '--f-accent': 'oklch(0.5 0.1 200)',
-  '--f-accent-fg': 'oklch(0.98 0.01 200)',
-  '--f-track': 'oklch(0.9 0.03 200)',
-  '--f-danger': 'oklch(0.5 0.19 25)',
+  '--f-bg': 'oklch(0.975 0.012 75)',
+  '--f-text': 'oklch(0.25 0.02 40)',
+  '--f-muted': 'oklch(0.49 0.022 45)',
+  '--f-accent': 'oklch(0.55 0.15 35)',
+  '--f-accent-fg': 'oklch(0.99 0.005 75)',
+  '--f-track': 'oklch(0.9 0.02 65)',
+  '--f-danger': 'oklch(0.5 0.19 20)',
 } as CSSProperties
 
 const options = ['Social media', 'A friend told me', 'Search engine', 'Other']

@@ -166,16 +166,16 @@ export function Builder() {
             </div>
             <div
               className="flex flex-1 flex-col rounded-2xl p-10 shadow-card"
-              style={{ background: 'oklch(0.97 0.02 200)', color: 'oklch(0.25 0.03 220)' }}
+              style={{ background: 'oklch(0.975 0.012 75)', color: 'oklch(0.25 0.02 40)' }}
             >
-              <div className="h-1 rounded-full" style={{ background: 'oklch(0.9 0.03 200)' }}>
+              <div className="h-1 rounded-full" style={{ background: 'oklch(0.9 0.02 65)' }}>
                 <div
                   className="h-full w-2/5 rounded-full"
-                  style={{ background: 'oklch(0.5 0.1 200)' }}
+                  style={{ background: 'oklch(0.55 0.15 35)' }}
                 />
               </div>
               <div className="my-auto max-w-lg">
-                <p className="text-sm font-semibold" style={{ color: 'oklch(0.5 0.1 200)' }}>
+                <p className="text-sm font-semibold" style={{ color: 'oklch(0.55 0.15 35)' }}>
                   2 →
                 </p>
                 <p className="mt-2 text-2xl font-semibold text-balance">
@@ -187,13 +187,13 @@ export function Builder() {
                       key={o}
                       className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm"
                       style={{
-                        background: 'oklch(0.5 0.1 200 / 0.08)',
-                        boxShadow: 'inset 0 0 0 1px oklch(0.5 0.1 200 / 0.35)',
+                        background: 'oklch(0.55 0.15 35 / 0.08)',
+                        boxShadow: 'inset 0 0 0 1px oklch(0.55 0.15 35 / 0.35)',
                       }}
                     >
                       <span
                         className="grid size-6 place-items-center rounded-md text-xs font-bold"
-                        style={{ boxShadow: 'inset 0 0 0 1px oklch(0.5 0.1 200 / 0.5)' }}
+                        style={{ boxShadow: 'inset 0 0 0 1px oklch(0.55 0.15 35 / 0.5)' }}
                       >
                         {String.fromCharCode(65 + i)}
                       </span>

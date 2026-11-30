@@ -1,0 +1,61 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/*
+ * Design tokens. These are neutral placeholders: the final palette and fonts
+ * are chosen in the Aşama 0 design pass and only these values change.
+ */
+:root {
+  --bg: oklch(0.985 0.002 270);
+  --surface: oklch(1 0 0);
+  --surface-muted: oklch(0.965 0.003 270);
+  --border: oklch(0.91 0.004 270);
+  --text: oklch(0.22 0.01 270);
+  --text-muted: oklch(0.5 0.01 270);
+  --accent: oklch(0.45 0.12 270);
+  --accent-hover: oklch(0.4 0.12 270);
+  --accent-fg: oklch(1 0 0);
+  --danger: oklch(0.53 0.19 25);
+  --success: oklch(0.55 0.13 150);
+  --ring: oklch(0.6 0.12 270);
+}
+
+[data-theme='dark'] {
+  --bg: oklch(0.17 0.006 270);
+  --surface: oklch(0.21 0.007 270);
+  --surface-muted: oklch(0.25 0.008 270);
+  --border: oklch(0.31 0.008 270);
+  --text: oklch(0.95 0.004 270);
+  --text-muted: oklch(0.7 0.008 270);
+  --accent: oklch(0.72 0.11 270);
+  --accent-hover: oklch(0.77 0.1 270);
+  --accent-fg: oklch(0.18 0.02 270);
+  --danger: oklch(0.7 0.16 25);
+  --success: oklch(0.72 0.13 150);
+  --ring: oklch(0.72 0.11 270);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-border: var(--border);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-danger: var(--danger);
+  --color-success: var(--success);
+  --color-ring: var(--ring);
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}

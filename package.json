@@ -1,0 +1,26 @@
+{
+  "name": "formbloom",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w @formbloom/api\" \"npm run dev -w @formbloom/web\"",
+    "build": "npm run build -w @formbloom/web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "oxlint": "^1.95.0",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2"
+  }
+}

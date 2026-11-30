@@ -27,18 +27,20 @@ model User {
 }
 
 model Form {
-  id           String     @id @default(uuid()) @db.Uuid
-  ownerId      String     @db.Uuid
-  owner        User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  title        String     @default("Untitled form")
+  id            String     @id @default(uuid()) @db.Uuid
+  ownerId       String     @db.Uuid
+  owner         User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title         String     @default("Untitled form")
   /// Public link code (formbloom.app/f/<slug>). Random, so renaming never breaks a shared link.
-  slug         String     @unique
-  status       FormStatus @default(draft)
-  theme        Json       @default("{}")
+  slug          String     @unique
+  status        FormStatus @default(draft)
+  theme         Json       @default("{}")
   /// Questions and logic rules, validated by the Zod schemas in packages/shared.
-  draftContent Json       @default("{\"questions\":[],\"rules\":[]}")
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  draftContent  Json       @default("{\"questions\":[],\"rules\":[],\"screens\":{\"welcome\":{\"enabled\":false,\"title\":\"\",\"description\":\"\",\"buttonLabel\":\"Start\"},\"thankYou\":{\"title\":\"Thanks for your answers!\",\"description\":\"\"}}}")
+  /// Goes up by one on every draft save; a save based on an older revision gets 409.
+  draftRevision Int        @default(0)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
 
   @@index([ownerId, updatedAt(sort: Desc)])
 }

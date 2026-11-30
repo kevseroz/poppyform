@@ -108,3 +108,41 @@ What each stage built, why it was built that way, and what else could have been 
 - **Argon2id** instead of bcrypt: the newer recommendation, but it needs a native module. bcryptjs is pure JS and deploys anywhere.
 - **Neon Auth / Auth.js / Clerk:** ready-made and safer to ship, but the point of this stage was to learn how auth works by building it.
 - **Deployment note (Aşama 8):** the browser must talk to one site, so Vercel will forward `/api/*` to Render. Set `TRUST_PROXY=2` there so the rate limiter sees the real client IP.
+
+## Aşama 3: Builder
+
+**What we did**
+
+- **Question format** (`packages/shared/src/content.ts`): a Zod _discriminated union_ on `type`. Ten question types share `id / title / description / required`, and each adds its own settings: options, min/max, scale and so on. The same schema checks the draft in the browser (before saving) and on the server (on every PATCH). TypeScript narrows on `q.type`, so `q.options` only exists where it should.
+- **Saving:** `PATCH /forms/:id { draftContent, baseRevision }` replaces the whole draft.
+  - The `UPDATE … WHERE id = $1 AND ownerId = $2 AND draftRevision = $3` matches only if nobody saved in between. The revision then goes up by one.
+  - If it doesn't match, the answer is **409 Conflict** and the builder stops saving and asks to reload.
+  - This is **optimistic concurrency**: no locks are held. A stale write is just refused, atomically, in one SQL statement.
+- **Autosave** (`useAutosave`):
+  - It waits 800 ms after the last change (debounce) and keeps one request in flight. Edits made during a save go out in the next one.
+  - Network or 5xx errors retry with exponential backoff (2 s → 30 s). A 400 or 409 never retries, because sending it again can't help.
+  - On leaving the page, a last `fetch(…, { keepalive: true })` lets the request finish after the tab is gone.
+- **Undo / redo** (Zustand store):
+  - Every change stores the previous draft, up to 100 steps.
+  - Edits to the same field within one second count as one step, so typing a sentence is one undo, not one per letter.
+  - Undo and redo are just other changes, so autosave saves them too.
+- **Drag to reorder:** dnd-kit, with a pointer sensor (4 px before a drag starts, so clicks stay clicks) and a keyboard sensor (Space, the arrow keys, then Space).
+- **Preview:** built from the same components the public fill screen will use in Aşama 4. Answer choices are real radio and checkbox inputs, visually hidden inside styled labels.
+- **Code splitting:** the builder page and its libraries load only when a form is opened. The main bundle went from 560 kB to 475 kB.
+
+**Why**
+
+- **Whole-draft PATCH instead of an endpoint per question:**
+  - one request and one validation, and a half-saved form is impossible;
+  - the order of questions is just the array order, with no position columns to keep consistent;
+  - the cost is sending a few KB per save, which is fine.
+- **Ids made in the browser** (`q_…`, `o_…`): the builder can add, select and reorder questions without waiting for the server. Logic rules and answers can point at ids that never change.
+- **The JSON is validated on the way out too** (`GET` parses it again). Old drafts get new defaults, such as `screens`, without a data migration.
+- **Revision counter over timestamps:** clocks can be equal or wrong; a counter can't.
+
+**Alternatives**
+
+- **Per-question endpoints / JSON Patch:** smaller requests, but more endpoints, ordering problems and partial failures.
+- **Real-time collaboration** (CRDTs such as Yjs): two people editing at once, merged automatically. Far beyond this project; 409 + reload is the honest simple version.
+- **Saving undo history on the server:** survives a reload, but history is a feature of the editing session, not of the form.
+- **Questions in their own table:** easy to query, but every save turns into many inserts, updates and deletes. Answers will get their own table in Aşama 4, because that is where SQL grouping matters.

@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  formDetailSchema,
   formSummarySchema,
   type CreateFormInput,
-  type FormSummary,
+  type FormDetail,
   type UpdateFormInput,
 } from '@formbloom/shared'
 import { api } from '@/lib/api'
@@ -21,13 +22,12 @@ export function useForms() {
   })
 }
 
+/** One form with its draft. Always refetched on mount: the builder must start from the latest. */
 export function useForm(id: string) {
-  const qc = useQueryClient()
   return useQuery({
     queryKey: formKeys.detail(id),
-    queryFn: async () => formSummarySchema.parse(await api(`/forms/${id}`)),
-    // Coming from the dashboard, show the card's data at once while the fresh copy loads.
-    placeholderData: () => qc.getQueryData<FormSummary[]>(formKeys.all)?.find((f) => f.id === id),
+    queryFn: async () => formDetailSchema.parse(await api(`/forms/${id}`)),
+    refetchOnMount: 'always',
   })
 }
 
@@ -36,8 +36,13 @@ function useFormMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>) {
   return useMutation({
     mutationFn: fn,
     onSuccess: (data) => {
+      // Merge the new summary into a cached detail, keeping its draft.
       const form = formSummarySchema.safeParse(data)
-      if (form.success) qc.setQueryData(formKeys.detail(form.data.id), form.data)
+      if (form.success) {
+        qc.setQueryData<FormDetail>(formKeys.detail(form.data.id), (old) =>
+          old ? { ...old, ...form.data } : old,
+        )
+      }
       return qc.invalidateQueries({ queryKey: formKeys.all, exact: true })
     },
   })

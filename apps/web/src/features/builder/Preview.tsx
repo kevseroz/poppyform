@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import {
+  FormTheme,
+  QuestionView,
+  ThankYouView,
+  WelcomeView,
+} from '@/features/form-view/QuestionView'
+import { cn } from '@/lib/cn'
+import { useBuilder } from './store'
+import { TypePicker } from './TypePicker'
+
+type Device = 'desktop' | 'phone'
+
+export function Preview() {
+  const [device, setDevice] = useState<Device>('desktop')
+  const draft = useBuilder((s) => s.draft)
+  const selected = useBuilder((s) => s.selected)
+  const addQuestion = useBuilder((s) => s.addQuestion)
+  const index = draft.questions.findIndex((q) => q.id === selected)
+  const question = draft.questions[index]
+  const total = draft.questions.length
+
+  if (total === 0 && selected !== 'welcome' && selected !== 'thankYou') {
+    return (
+      <div className="grid h-full place-items-center p-6">
+        <div className="w-full max-w-md text-center">
+          <p className="font-display text-2xl font-semibold">Add your first question</p>
+          <p className="mt-1.5 text-text-muted">Pick a type. You can change it later.</p>
+          <TypePicker
+            onPick={addQuestion}
+            className="mt-6 rounded-3xl border border-border bg-surface p-2 text-left"
+          />
+        </div>
+      </div>
+    )
+  }
+
+  const progress =
+    selected === 'thankYou' ? 1 : selected === 'welcome' || index < 0 ? 0 : (index + 1) / total
+
+  return (
+    <div className="flex h-full flex-col p-4 lg:p-5">
+      <div className="flex items-center justify-between pb-3">
+        <h2 className="text-sm font-medium text-text-muted">Preview</h2>
+        <fieldset className="flex rounded-full bg-surface p-1 text-xs font-medium shadow-[0_0_0_1px_var(--border)]">
+          <legend className="sr-only">Preview size</legend>
+          {(['desktop', 'phone'] as const).map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={device === d}
+              onClick={() => setDevice(d)}
+              className={cn(
+                'rounded-full px-3 py-1 capitalize focus-visible:outline-2 focus-visible:outline-ring',
+                device === d ? 'bg-text text-bg' : 'text-text-muted hover:text-text',
+              )}
+            >
+              {d}
+            </button>
+          ))}
+        </fieldset>
+      </div>
+      <FormTheme
+        className={cn(
+          'mx-auto flex min-h-[28rem] w-full flex-1 flex-col overflow-hidden rounded-3xl shadow-card',
+          device === 'phone' && 'max-w-[24rem]',
+        )}
+      >
+        <div className="h-1 bg-(--f-line)">
+          <div
+            className="h-full bg-(--f-accent) transition-[width] duration-300 ease-out"
+            style={{ width: `${progress * 100}%` }}
+          />
+        </div>
+        <div
+          className={cn(
+            'flex flex-1 flex-col justify-center overflow-y-auto',
+            device === 'phone' ? 'px-6 py-10' : 'px-8 py-12 sm:px-14',
+            selected === 'thankYou' && 'items-center',
+          )}
+        >
+          {selected === 'welcome' ? (
+            draft.screens.welcome.enabled ? (
+              <WelcomeView screen={draft.screens.welcome} />
+            ) : (
+              <p className="text-center text-(--f-muted)">
+                The welcome screen is off. Turn it on in the settings.
+              </p>
+            )
+          ) : selected === 'thankYou' ? (
+            <ThankYouView screen={draft.screens.thankYou} />
+          ) : question ? (
+            <QuestionView question={question} number={index + 1} />
+          ) : (
+            <p className="text-center text-(--f-muted)">Select a question to preview it.</p>
+          )}
+        </div>
+      </FormTheme>
+    </div>
+  )
+}

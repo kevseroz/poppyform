@@ -12,14 +12,23 @@ export class ApiError extends Error {
   }
 }
 
-type Options = { method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'; body?: unknown }
+type Options = {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE'
+  body?: unknown
+  /** Let the request finish even if the page is closing (last autosave on tab close). */
+  keepalive?: boolean
+}
 
-export async function api(path: string, { method = 'GET', body }: Options = {}): Promise<unknown> {
+export async function api(
+  path: string,
+  { method = 'GET', body, keepalive }: Options = {},
+): Promise<unknown> {
   let res: Response
   try {
     res = await fetch(`${baseUrl}${path}`, {
       method,
       credentials: 'include',
+      keepalive,
       headers: body === undefined ? undefined : { 'content-type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })

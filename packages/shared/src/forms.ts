@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { draftContentSchema } from './content'
 
 export const formStatusSchema = z.enum(['draft', 'published', 'archived'])
 export type FormStatus = z.infer<typeof formStatusSchema>
@@ -17,25 +18,41 @@ export const formSummarySchema = z.object({
   title: z.string(),
   slug: z.string(),
   status: formStatusSchema,
+  /** Goes up by one on every draft save. Used to detect saves from an out-of-date copy. */
+  draftRevision: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
 export type FormSummary = z.infer<typeof formSummarySchema>
 
+/** One form with its questions, for the builder. */
+export const formDetailSchema = formSummarySchema.extend({ draftContent: draftContentSchema })
+export type FormDetail = z.infer<typeof formDetailSchema>
+
 export const createFormSchema = z.object({ title: title.optional() })
 export type CreateFormInput = z.infer<typeof createFormSchema>
 
 /**
- * Partial update. Publishing is not a status change here: it creates a frozen version
+ * Partial update. Draft saves send draftContent + baseRevision: if someone saved since
+ * baseRevision (another tab), the API answers 409 instead of overwriting their work.
+ * Publishing is not a status change here: it creates a frozen version
  * and has its own endpoint (Aşama 4). So status can only move between draft and archived.
  */
 export const updateFormSchema = z
   .object({
     title: title.optional(),
     status: z.enum(['draft', 'archived']).optional(),
+    /** The whole draft. Replaces the stored one. */
+    draftContent: draftContentSchema.optional(),
+    /** The draftRevision this draft was based on. Required with draftContent. */
+    baseRevision: z.number().int().min(0).optional(),
   })
   .strict()
   .refine((v) => Object.keys(v).length > 0, 'Send at least one field to change.')
+  .refine((v) => (v.draftContent === undefined) === (v.baseRevision === undefined), {
+    message: 'Send draftContent and baseRevision together.',
+    path: ['baseRevision'],
+  })
 export type UpdateFormInput = z.infer<typeof updateFormSchema>
 
 /** Error body for every 4xx/5xx response. */

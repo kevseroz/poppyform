@@ -5,8 +5,6 @@ import { createBrowserRouter, RouterProvider } from 'react-router'
 import { GuestOnly, RequireAuth } from '@/components/RequireAuth'
 import { meKey } from '@/features/auth/queries'
 import { ApiError } from '@/lib/api'
-import { DesignSystem } from '@/pages/DesignSystem'
-import { FormPage } from '@/pages/FormPage'
 import { FormsPage } from '@/pages/FormsPage'
 import { Home } from '@/pages/Home'
 import { LoginPage } from '@/pages/LoginPage'
@@ -34,7 +32,10 @@ const queryClient: QueryClient = new QueryClient({
 
 const router = createBrowserRouter([
   { path: '/', element: <Home /> },
-  { path: '/design', element: <DesignSystem /> },
+  {
+    path: '/design',
+    lazy: async () => ({ Component: (await import('@/pages/DesignSystem')).DesignSystem }),
+  },
   {
     element: <GuestOnly />,
     children: [
@@ -46,7 +47,11 @@ const router = createBrowserRouter([
     element: <RequireAuth />,
     children: [
       { path: '/forms', element: <FormsPage /> },
-      { path: '/forms/:id', element: <FormPage /> },
+      {
+        path: '/forms/:id',
+        // The builder brings drag-and-drop and the editor store; load it only when opened.
+        lazy: async () => ({ Component: (await import('@/pages/BuilderPage')).BuilderPage }),
+      },
     ],
   },
   { path: '*', element: <NotFound /> },

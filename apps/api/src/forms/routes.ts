@@ -2,8 +2,11 @@ import { Router } from 'express'
 import { z } from 'zod'
 import {
   createFormSchema,
+  draftContentSchema,
+  emptyDraftContent,
   FORM_TITLE_MAX,
   updateFormSchema,
+  type FormDetail,
   type FormSummary,
 } from '@formbloom/shared'
 import { currentUserId, requireAuth } from '../auth/requireAuth'
@@ -17,6 +20,7 @@ const summarySelect = {
   title: true,
   slug: true,
   status: true,
+  draftRevision: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.FormSelect
@@ -29,6 +33,17 @@ function toSummary(form: FormRow): FormSummary {
     createdAt: form.createdAt.toISOString(),
     updatedAt: form.updatedAt.toISOString(),
   }
+}
+
+/**
+ * Stored JSON is parsed again on the way out: it fills in defaults for fields added later
+ * (e.g. screens) and guarantees the builder never receives something it can't render.
+ */
+function readDraft(raw: unknown, formIdForLog: string) {
+  const parsed = draftContentSchema.safeParse(raw)
+  if (parsed.success) return parsed.data
+  console.error(`Form ${formIdForLog} has an unreadable draft`, parsed.error.issues)
+  return emptyDraftContent()
 }
 
 /** A malformed id can't match any row, so it is a 404 like any other unknown id. */
@@ -77,21 +92,52 @@ formsRouter.post('/', async (req, res) => {
 formsRouter.get('/:id', async (req, res) => {
   const form = await prisma.form.findFirst({
     where: { id: formId(req.params.id), ownerId: currentUserId(req) },
-    select: summarySelect,
+    select: { ...summarySelect, draftContent: true },
   })
   if (!form) throw new HttpError(404, 'Not found')
-  res.json(toSummary(form))
+  const { draftContent, ...summary } = form
+  const body: FormDetail = { ...toSummary(summary), draftContent: readDraft(draftContent, form.id) }
+  res.json(body)
 })
 
 formsRouter.patch('/:id', async (req, res) => {
   const id = formId(req.params.id)
-  const input = parseBody(updateFormSchema, req.body)
-  const form = await prisma.form.update({
-    where: { id, ownerId: currentUserId(req) },
-    data: input,
-    select: summarySelect,
-  })
-  res.json(toSummary(form))
+  const ownerId = currentUserId(req)
+  const { draftContent, baseRevision, ...fields } = parseBody(updateFormSchema, req.body)
+
+  if (draftContent === undefined) {
+    const form = await prisma.form.update({
+      where: { id, ownerId },
+      data: fields,
+      select: summarySelect,
+    })
+    res.json(toSummary(form))
+    return
+  }
+
+  // Optimistic concurrency: the UPDATE only matches if nobody saved since baseRevision.
+  // The check and the write are one SQL statement, so two saves can't both pass.
+  try {
+    const form = await prisma.form.update({
+      where: { id, ownerId, draftRevision: baseRevision },
+      // Validated by draftContentSchema above; Prisma just needs it typed as JSON.
+      data: {
+        ...fields,
+        draftContent: draftContent as Prisma.InputJsonValue,
+        draftRevision: { increment: 1 },
+      },
+      select: summarySelect,
+    })
+    res.json(toSummary(form))
+  } catch (err) {
+    if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025')) throw err
+    const exists = await prisma.form.findFirst({ where: { id, ownerId }, select: { id: true } })
+    if (!exists) throw new HttpError(404, 'Not found')
+    throw new HttpError(
+      409,
+      'This form was changed somewhere else (another tab?). Reload to get the latest version.',
+    )
+  }
 })
 
 formsRouter.delete('/:id', async (req, res) => {

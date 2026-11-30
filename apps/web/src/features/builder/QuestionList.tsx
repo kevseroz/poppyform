@@ -152,9 +152,10 @@ function AddQuestion() {
       {open && (
         <div
           id={panelId}
-          className="absolute bottom-full left-0 z-20 mb-2 w-[22rem] max-w-[calc(100vw-2rem)] rounded-2xl border border-border bg-surface p-2 shadow-pop"
+          className="absolute right-0 bottom-full left-0 z-20 mb-2 rounded-2xl border border-border bg-surface p-1.5 shadow-pop"
         >
           <TypePicker
+            compact
             onPick={(type) => {
               addQuestion(type)
               setOpen(false)

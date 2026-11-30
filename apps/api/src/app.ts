@@ -7,6 +7,7 @@ import { authRouter } from './auth/routes'
 import { prisma } from './db'
 import { env } from './env'
 import { formsRouter } from './forms/routes'
+import { publicRouter } from './public/routes'
 import { errorHandler, HttpError, notFound } from './http'
 
 export function createApp() {
@@ -46,6 +47,7 @@ export function createApp() {
 
   app.use('/auth', authRouter)
   app.use('/forms', formsRouter)
+  app.use('/public', publicRouter)
 
   app.use(notFound)
   app.use(errorHandler)

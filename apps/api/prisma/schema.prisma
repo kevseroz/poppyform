@@ -27,20 +27,70 @@ model User {
 }
 
 model Form {
-  id            String     @id @default(uuid()) @db.Uuid
-  ownerId       String     @db.Uuid
-  owner         User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  title         String     @default("Untitled form")
+  id                 String        @id @default(uuid()) @db.Uuid
+  ownerId            String        @db.Uuid
+  owner              User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  title              String        @default("Untitled form")
   /// Public link code (formbloom.app/f/<slug>). Random, so renaming never breaks a shared link.
-  slug          String     @unique
-  status        FormStatus @default(draft)
-  theme         Json       @default("{}")
+  slug               String        @unique
+  status             FormStatus    @default(draft)
+  theme              Json          @default("{}")
   /// Questions and logic rules, validated by the Zod schemas in packages/shared.
-  draftContent  Json       @default("{\"questions\":[],\"rules\":[],\"screens\":{\"welcome\":{\"enabled\":false,\"title\":\"\",\"description\":\"\",\"buttonLabel\":\"Start\"},\"thankYou\":{\"title\":\"Thanks for your answers!\",\"description\":\"\"}}}")
+  draftContent       Json          @default("{\"questions\":[],\"rules\":[],\"screens\":{\"welcome\":{\"enabled\":false,\"title\":\"\",\"description\":\"\",\"buttonLabel\":\"Start\"},\"thankYou\":{\"title\":\"Thanks for your answers!\",\"description\":\"\"}}}")
   /// Goes up by one on every draft save; a save based on an older revision gets 409.
-  draftRevision Int        @default(0)
-  createdAt     DateTime   @default(now())
-  updatedAt     DateTime   @updatedAt
+  draftRevision      Int           @default(0)
+  /// The draftRevision that was last published; null until the first publish.
+  publishedRevision  Int?
+  /// The version people see at the public link. Kept on unpublish so re-publishing is cheap.
+  publishedVersionId String?       @unique @db.Uuid
+  publishedVersion   FormVersion?  @relation("LiveVersion", fields: [publishedVersionId], references: [id], onDelete: SetNull)
+  versions           FormVersion[] @relation("FormVersions")
+  responses          Response[]
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
 
   @@index([ownerId, updatedAt(sort: Desc)])
+}
+
+/// A frozen copy of a form's questions, made on every publish. Never edited afterwards.
+model FormVersion {
+  id            String     @id @default(uuid()) @db.Uuid
+  formId        String     @db.Uuid
+  form          Form       @relation("FormVersions", fields: [formId], references: [id], onDelete: Cascade)
+  versionNumber Int
+  content       Json
+  publishedAt   DateTime   @default(now())
+  liveFor       Form?      @relation("LiveVersion")
+  responses     Response[]
+
+  @@unique([formId, versionNumber])
+}
+
+/// One person filling in a form. Created at the first answer, completed on submit.
+model Response {
+  id            String      @id @default(uuid()) @db.Uuid
+  formId        String      @db.Uuid
+  form          Form        @relation(fields: [formId], references: [id], onDelete: Cascade)
+  /// The version this person saw, so their answers always match the questions they were asked.
+  formVersionId String      @db.Uuid
+  formVersion   FormVersion @relation(fields: [formVersionId], references: [id], onDelete: Cascade)
+  startedAt     DateTime    @default(now())
+  completedAt   DateTime?
+  /// Device type only ("mobile" | "desktop"). Nothing that identifies a person.
+  meta          Json        @default("{}")
+  answers       Answer[]
+
+  @@index([formId, completedAt])
+}
+
+model Answer {
+  id         String   @id @default(uuid()) @db.Uuid
+  responseId String   @db.Uuid
+  response   Response @relation(fields: [responseId], references: [id], onDelete: Cascade)
+  /// A question id from the version's content ("q_…").
+  questionId String
+  value      Json
+
+  @@unique([responseId, questionId])
+  @@index([questionId])
 }

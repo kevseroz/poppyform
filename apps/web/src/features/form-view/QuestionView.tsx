@@ -1,11 +1,19 @@
-import { useId, useState, type CSSProperties, type ReactNode } from 'react'
-import type { Question, QuestionOf, Screens } from '@formbloom/shared'
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import type {
+  AnswerValue,
+  MultipleChoiceAnswer,
+  Option,
+  Question,
+  QuestionOf,
+  Screens,
+  SingleChoiceAnswer,
+} from '@formbloom/shared'
 import { cn } from '@/lib/cn'
 
 /**
- * How a form looks to the people filling it in. The builder's preview uses these now; the
- * public fill screen (Aşama 4) will reuse them. Colours come from --f-* variables so the
- * Theme tab (Aşama 7) can change them per form.
+ * How a form looks to the people filling it in, used by the public fill page and by the
+ * builder's preview. Colours come from --f-* variables so the Theme tab (Aşama 7) can change
+ * them per form.
  */
 export const defaultFormTheme = {
   '--f-bg': 'oklch(0.975 0.012 75)',
@@ -14,6 +22,7 @@ export const defaultFormTheme = {
   '--f-accent': 'oklch(0.55 0.15 35)',
   '--f-accent-fg': 'oklch(0.99 0.005 75)',
   '--f-line': 'oklch(0.86 0.02 65)',
+  '--f-danger': 'oklch(0.5 0.19 20)',
 } as CSSProperties
 
 export function FormTheme({ children, className }: { children: ReactNode; className?: string }) {
@@ -24,7 +33,22 @@ export function FormTheme({ children, className }: { children: ReactNode; classN
   )
 }
 
-const letter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1))
+/** advance: the person picked by clicking or by letter key, so the form may move on. */
+export type AnswerChange = (value: AnswerValue | undefined, opts?: { advance?: boolean }) => void
+
+export const OTHER = 'other'
+
+export const letter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1))
+
+/** Options in the order this person sees them, plus "Other" when allowed. */
+export function displayOptions(q: Question, order?: string[]): Option[] {
+  if (!('options' in q)) return []
+  const options = order
+    ? order.map((id) => q.options.find((o) => o.id === id)).filter((o): o is Option => !!o)
+    : q.options
+  const other = 'allowOther' in q && q.allowOther ? [{ id: OTHER, label: 'Other' }] : []
+  return [...options, ...other]
+}
 
 /*
  * Choices are real radio/checkbox inputs, visually hidden inside a styled label. Screen
@@ -36,6 +60,23 @@ const choiceIdle =
   'bg-(--f-accent)/8 shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--f-accent)_35%,transparent)] hover:bg-(--f-accent)/14'
 const choiceOn = 'bg-(--f-accent)/18 shadow-[inset_0_0_0_2px_var(--f-accent)]'
 
+/**
+ * Tells a click apart from arrow keys: arrows also change a radio, but moving through
+ * options with the keyboard must not jump to the next question.
+ */
+function usePointerPick() {
+  const byPointer = useRef(false)
+  return {
+    onPointerDown: () => (byPointer.current = true),
+    onKeyDown: () => (byPointer.current = false),
+    consume: () => {
+      const was = byPointer.current
+      byPointer.current = false
+      return was
+    },
+  }
+}
+
 function Choice({
   name,
   index,
@@ -43,6 +84,7 @@ function Choice({
   checked,
   onChange,
   multiple,
+  pointer,
 }: {
   name: string
   index: number
@@ -50,14 +92,19 @@ function Choice({
   checked: boolean
   onChange: () => void
   multiple?: boolean
+  pointer?: ReturnType<typeof usePointerPick>
 }) {
   return (
-    <label className={cn(choiceBase, checked ? choiceOn : choiceIdle)}>
+    <label
+      className={cn(choiceBase, checked ? choiceOn : choiceIdle)}
+      onPointerDown={pointer?.onPointerDown}
+    >
       <input
         type={multiple ? 'checkbox' : 'radio'}
         name={name}
         checked={checked}
         onChange={onChange}
+        onKeyDown={pointer?.onKeyDown}
         className="sr-only"
       />
       <span
@@ -101,17 +148,90 @@ function Group({
   )
 }
 
-function Choices({ q }: { q: QuestionOf<'single_choice'> | QuestionOf<'multiple_choice'> }) {
+const lineInput =
+  'w-full max-w-md border-b-2 border-(--f-line) bg-transparent pb-2 text-xl text-(--f-text) placeholder:text-(--f-muted)/70 focus-visible:border-(--f-accent) focus-visible:outline-none aria-invalid:border-(--f-danger)'
+
+function OtherInput({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  const ref = useRef<HTMLInputElement>(null)
+  // Focused once when "Other" is picked: the next thing to do is type.
+  useEffect(() => ref.current?.focus(), [])
+  return (
+    <input
+      ref={ref}
+      aria-label="Your other answer"
+      value={value}
+      maxLength={500}
+      onChange={(e) => onChange(e.target.value)}
+      placeholder="Type your answer…"
+      className={cn(lineInput, 'mt-1 text-lg')}
+    />
+  )
+}
+
+function SingleChoice({
+  q,
+  value,
+  onChange,
+  order,
+}: {
+  q: QuestionOf<'single_choice'>
+  value: SingleChoiceAnswer | undefined
+  onChange: AnswerChange
+  order?: string[]
+}) {
   const name = useId()
-  const multiple = q.type === 'multiple_choice'
-  const [picked, setPicked] = useState<string[]>([])
-  const toggle = (id: string) =>
-    setPicked((p) => (multiple ? (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]) : [id]))
-  const all = q.allowOther ? [...q.options, { id: 'other', label: 'Other' }] : q.options
+  const pointer = usePointerPick()
+  const isOther = !!value && 'other' in value
+  return (
+    <Group legend={q.title || 'Options'} className="flex max-w-md flex-col gap-2">
+      {displayOptions(q, order).map((o, i) => (
+        <Choice
+          key={o.id}
+          name={name}
+          index={i}
+          label={o.label}
+          pointer={pointer}
+          checked={
+            o.id === OTHER ? isOther : !!value && 'optionId' in value && value.optionId === o.id
+          }
+          onChange={() => {
+            const byPointer = pointer.consume()
+            if (o.id === OTHER)
+              onChange({ other: isOther ? (value as { other: string }).other : '' })
+            else onChange({ optionId: o.id }, { advance: byPointer })
+          }}
+        />
+      ))}
+      {isOther && (
+        <OtherInput
+          value={(value as { other: string }).other}
+          onChange={(other) => onChange({ other })}
+        />
+      )}
+    </Group>
+  )
+}
+
+function MultipleChoice({
+  q,
+  value,
+  onChange,
+  order,
+}: {
+  q: QuestionOf<'multiple_choice'>
+  value: MultipleChoiceAnswer | undefined
+  onChange: AnswerChange
+  order?: string[]
+}) {
+  const name = useId()
+  const ids = value?.optionIds ?? []
+  const hasOther = value?.other !== undefined
+  const set = (next: MultipleChoiceAnswer) =>
+    onChange(next.optionIds.length || next.other !== undefined ? next : undefined)
 
   return (
     <Group legend={q.title || 'Options'} className="flex max-w-md flex-col gap-2">
-      {multiple && (q.minSelected || q.maxSelected) && (
+      {(q.minSelected || q.maxSelected) && (
         <p className="text-sm text-(--f-muted)">
           {q.minSelected && q.maxSelected
             ? q.minSelected === q.maxSelected
@@ -122,32 +242,46 @@ function Choices({ q }: { q: QuestionOf<'single_choice'> | QuestionOf<'multiple_
               : `Choose up to ${q.maxSelected}`}
         </p>
       )}
-      {all.map((o, i) => (
+      {displayOptions(q, order).map((o, i) => (
         <Choice
           key={o.id}
           name={name}
           index={i}
           label={o.label}
-          multiple={multiple}
-          checked={picked.includes(o.id)}
-          onChange={() => toggle(o.id)}
+          multiple
+          checked={o.id === OTHER ? hasOther : ids.includes(o.id)}
+          onChange={() => {
+            if (o.id === OTHER) {
+              set({ optionIds: ids, ...(hasOther ? {} : { other: '' }) })
+            } else {
+              const next = ids.includes(o.id) ? ids.filter((x) => x !== o.id) : [...ids, o.id]
+              set({ optionIds: next, ...(hasOther ? { other: value?.other } : {}) })
+            }
+          }}
         />
       ))}
-      {q.shuffle && (
-        <p className="text-sm text-(--f-muted)">
-          Options appear in a random order for each person.
-        </p>
+      {hasOther && (
+        <OtherInput
+          value={value?.other ?? ''}
+          onChange={(other) => set({ optionIds: ids, other })}
+        />
       )}
     </Group>
   )
 }
 
-const lineInput =
-  'w-full max-w-md border-b-2 border-(--f-line) bg-transparent pb-2 text-xl text-(--f-text) placeholder:text-(--f-muted)/70 focus-visible:border-(--f-accent) focus-visible:outline-none'
-
-function Rating({ q }: { q: QuestionOf<'rating'> }) {
+function Rating({
+  q,
+  value,
+  onChange,
+}: {
+  q: QuestionOf<'rating'>
+  value: number | undefined
+  onChange: AnswerChange
+}) {
   const name = useId()
-  const [value, setValue] = useState<number | null>(null)
+  const pointer = usePointerPick()
+  const pick = (n: number) => onChange(n, { advance: pointer.consume() })
 
   if (q.scale === 'stars') {
     return (
@@ -156,17 +290,19 @@ function Rating({ q }: { q: QuestionOf<'rating'> }) {
           {[1, 2, 3, 4, 5].map((n) => (
             <label
               key={n}
+              onPointerDown={pointer.onPointerDown}
               className="grid size-12 cursor-pointer place-items-center rounded-xl text-3xl leading-none text-(--f-accent) has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-(--f-accent)"
             >
               <input
                 type="radio"
                 name={name}
                 checked={value === n}
-                onChange={() => setValue(n)}
+                onChange={() => pick(n)}
+                onKeyDown={pointer.onKeyDown}
                 aria-label={`${n} star${n > 1 ? 's' : ''}`}
                 className="sr-only"
               />
-              <span aria-hidden>{value !== null && n <= value ? '★' : '☆'}</span>
+              <span aria-hidden>{value !== undefined && n <= value ? '★' : '☆'}</span>
             </label>
           ))}
         </div>
@@ -181,6 +317,7 @@ function Rating({ q }: { q: QuestionOf<'rating'> }) {
         {Array.from({ length: 11 }, (_, n) => (
           <label
             key={n}
+            onPointerDown={pointer.onPointerDown}
             className={cn(
               'grid h-11 cursor-pointer place-items-center rounded-lg text-sm font-semibold tabular-nums has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--f-accent)',
               value === n ? 'bg-(--f-accent) text-(--f-accent-fg)' : choiceIdle,
@@ -190,7 +327,8 @@ function Rating({ q }: { q: QuestionOf<'rating'> }) {
               type="radio"
               name={name}
               checked={value === n}
-              onChange={() => setValue(n)}
+              onChange={() => pick(n)}
+              onKeyDown={pointer.onKeyDown}
               className="sr-only"
             />
             {n}
@@ -212,9 +350,17 @@ function Ends({ low, high, className }: { low: string; high: string; className?:
   )
 }
 
-function YesNo({ q }: { q: QuestionOf<'yes_no'> }) {
+function YesNo({
+  q,
+  value,
+  onChange,
+}: {
+  q: QuestionOf<'yes_no'>
+  value: boolean | undefined
+  onChange: AnswerChange
+}) {
   const name = useId()
-  const [value, setValue] = useState<boolean | null>(null)
+  const pointer = usePointerPick()
   return (
     <Group legend={q.title || 'Yes or no'} className="flex max-w-xs gap-2">
       {(
@@ -228,21 +374,46 @@ function YesNo({ q }: { q: QuestionOf<'yes_no'> }) {
           name={name}
           index={i}
           label={label}
+          pointer={pointer}
           checked={value === v}
-          onChange={() => setValue(v)}
+          onChange={() => onChange(v, { advance: pointer.consume() })}
         />
       ))}
     </Group>
   )
 }
 
-function Answer({ q }: { q: Question }) {
+function Answer({
+  q,
+  value,
+  onChange,
+  order,
+  errorId,
+  invalid,
+}: {
+  q: Question
+  value: AnswerValue | undefined
+  onChange: AnswerChange
+  order?: string[]
+  errorId: string
+  invalid: boolean
+}) {
   const label = q.title || 'Answer'
+  const text = typeof value === 'string' ? value : ''
+  const field = {
+    'aria-label': label,
+    'aria-invalid': invalid || undefined,
+    'aria-describedby': invalid ? errorId : undefined,
+    'data-answer-input': true,
+  }
+
   switch (q.type) {
     case 'short_text':
       return (
         <input
-          aria-label={label}
+          {...field}
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
           placeholder={q.placeholder || 'Type your answer here…'}
           maxLength={q.maxLength ?? undefined}
           className={lineInput}
@@ -251,8 +422,10 @@ function Answer({ q }: { q: Question }) {
     case 'long_text':
       return (
         <textarea
-          aria-label={label}
+          {...field}
           rows={3}
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
           placeholder={q.placeholder || 'Type your answer here…'}
           maxLength={q.maxLength ?? undefined}
           className={cn(lineInput, 'field-sizing-content resize-none')}
@@ -261,9 +434,13 @@ function Answer({ q }: { q: Question }) {
     case 'email':
       return (
         <input
-          aria-label={label}
+          {...field}
           type="email"
           inputMode="email"
+          autoComplete="email"
+          spellCheck={false}
+          value={text}
+          onChange={(e) => onChange(e.target.value)}
           placeholder={q.placeholder || 'name@example.com'}
           className={lineInput}
         />
@@ -271,26 +448,48 @@ function Answer({ q }: { q: Question }) {
     case 'number':
       return (
         <input
-          aria-label={label}
+          {...field}
           type="number"
           inputMode={q.integer ? 'numeric' : 'decimal'}
           min={q.min ?? undefined}
           max={q.max ?? undefined}
           step={q.integer ? 1 : 'any'}
+          value={typeof value === 'number' ? value : ''}
+          onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)}
           placeholder="Type a number…"
           className={cn(lineInput, 'max-w-60')}
         />
       )
     case 'single_choice':
+      return (
+        <SingleChoice
+          q={q}
+          value={value as SingleChoiceAnswer | undefined}
+          onChange={onChange}
+          order={order}
+        />
+      )
     case 'multiple_choice':
-      return <Choices q={q} />
+      return (
+        <MultipleChoice
+          q={q}
+          value={value as MultipleChoiceAnswer | undefined}
+          onChange={onChange}
+          order={order}
+        />
+      )
     case 'dropdown':
       return (
-        <select aria-label={label} defaultValue="" className={cn(lineInput, 'appearance-none')}>
+        <select
+          {...field}
+          value={text}
+          onChange={(e) => onChange(e.target.value || undefined)}
+          className={cn(lineInput, 'appearance-none')}
+        >
           <option value="" disabled>
             Choose an option…
           </option>
-          {q.options.map((o) => (
+          {displayOptions(q, order).map((o) => (
             <option key={o.id} value={o.id}>
               {o.label || 'Empty option'}
             </option>
@@ -298,15 +497,48 @@ function Answer({ q }: { q: Question }) {
         </select>
       )
     case 'rating':
-      return <Rating q={q} />
+      return (
+        <Rating q={q} value={typeof value === 'number' ? value : undefined} onChange={onChange} />
+      )
     case 'date':
-      return <input aria-label={label} type="date" className={cn(lineInput, 'max-w-60')} />
+      return (
+        <input
+          {...field}
+          type="date"
+          value={text}
+          onChange={(e) => onChange(e.target.value || undefined)}
+          className={cn(lineInput, 'max-w-60')}
+        />
+      )
     case 'yes_no':
-      return <YesNo q={q} />
+      return (
+        <YesNo q={q} value={typeof value === 'boolean' ? value : undefined} onChange={onChange} />
+      )
   }
 }
 
-export function QuestionView({ question, number }: { question: Question; number: number }) {
+export function QuestionView({
+  question,
+  number,
+  value,
+  onChange,
+  error,
+  order,
+  onNext,
+  nextLabel = 'OK',
+  pending = false,
+}: {
+  question: Question
+  number: number
+  value: AnswerValue | undefined
+  onChange: AnswerChange
+  error?: string | null
+  order?: string[]
+  onNext?: () => void
+  nextLabel?: string
+  pending?: boolean
+}) {
+  const errorId = useId()
   const multiLine = question.type === 'long_text'
   return (
     <div className="flex w-full max-w-2xl flex-col">
@@ -328,13 +560,38 @@ export function QuestionView({ question, number }: { question: Question; number:
         </p>
       )}
       <div className="mt-8">
-        {/* Keyed so a type change starts the answer fresh. */}
-        <Answer key={question.id + question.type} q={question} />
+        <Answer
+          q={question}
+          value={value}
+          onChange={onChange}
+          order={order}
+          errorId={errorId}
+          invalid={!!error}
+        />
       </div>
-      <div className="mt-8 flex items-center gap-3">
-        <span className="flex h-11 items-center rounded-xl bg-(--f-accent) px-5 font-semibold text-(--f-accent-fg)">
-          OK
-        </span>
+      <p id={errorId} role="alert" className="mt-3 min-h-6 text-sm font-medium text-(--f-danger)">
+        {error && (
+          <>
+            <span aria-hidden>! </span>
+            {error}
+          </>
+        )}
+      </p>
+      <div className="mt-4 flex items-center gap-3">
+        <button
+          type="button"
+          onClick={onNext}
+          disabled={pending}
+          className="flex h-12 min-w-24 items-center justify-center gap-2 rounded-xl bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[opacity,scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent) disabled:opacity-60"
+        >
+          {pending && (
+            <span
+              aria-hidden
+              className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
+            />
+          )}
+          {nextLabel}
+        </button>
         <span className="hidden text-sm text-(--f-muted) sm:inline">
           press <kbd className="font-semibold">{multiLine ? 'Ctrl + Enter' : 'Enter ↵'}</kbd>
         </span>
@@ -343,7 +600,27 @@ export function QuestionView({ question, number }: { question: Question; number:
   )
 }
 
-export function WelcomeView({ screen }: { screen: Screens['welcome'] }) {
+/** The builder's preview: a question you can click through, with nothing sent anywhere. */
+export function PreviewQuestion({ question, number }: { question: Question; number: number }) {
+  const [value, setValue] = useState<AnswerValue | undefined>(undefined)
+  // Start fresh when the question or its type changes.
+  const [key, setKey] = useState(question.id + question.type)
+  if (key !== question.id + question.type) {
+    setKey(question.id + question.type)
+    setValue(undefined)
+  }
+  return (
+    <QuestionView question={question} number={number} value={value} onChange={(v) => setValue(v)} />
+  )
+}
+
+export function WelcomeView({
+  screen,
+  onStart,
+}: {
+  screen: Screens['welcome']
+  onStart?: () => void
+}) {
   return (
     <div className="flex max-w-xl flex-col items-start">
       <h1 className="text-3xl leading-tight font-semibold text-balance sm:text-4xl">
@@ -354,14 +631,24 @@ export function WelcomeView({ screen }: { screen: Screens['welcome'] }) {
           {screen.description}
         </p>
       )}
-      <span className="mt-8 flex h-12 items-center rounded-xl bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg)">
+      <button
+        type="button"
+        onClick={onStart}
+        className="mt-8 flex h-12 items-center rounded-xl bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent)"
+      >
         {screen.buttonLabel || 'Start'}
-      </span>
+      </button>
     </div>
   )
 }
 
-export function ThankYouView({ screen }: { screen: Screens['thankYou'] }) {
+export function ThankYouView({
+  screen,
+  footer,
+}: {
+  screen: Screens['thankYou']
+  footer?: ReactNode
+}) {
   return (
     <div className="flex max-w-md flex-col items-center text-center">
       <span
@@ -378,6 +665,7 @@ export function ThankYouView({ screen }: { screen: Screens['thankYou'] }) {
           {screen.description}
         </p>
       )}
+      {footer}
     </div>
   )
 }

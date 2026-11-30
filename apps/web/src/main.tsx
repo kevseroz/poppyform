@@ -54,6 +54,11 @@ const router = createBrowserRouter([
       },
     ],
   },
+  {
+    // Public: people filling in a form don't need an account.
+    path: '/f/:slug',
+    lazy: async () => ({ Component: (await import('@/pages/FillPage')).FillPage }),
+  },
   { path: '*', element: <NotFound /> },
 ])
 

@@ -146,3 +146,52 @@ What each stage built, why it was built that way, and what else could have been 
 - **Real-time collaboration** (CRDTs such as Yjs): two people editing at once, merged automatically. Far beyond this project; 409 + reload is the honest simple version.
 - **Saving undo history on the server:** survives a reload, but history is a feature of the editing session, not of the form.
 - **Questions in their own table:** easy to query, but every save turns into many inserts, updates and deletes. Answers will get their own table in Aşama 4, because that is where SQL grouping matters.
+
+## Aşama 4: Publishing and the fill page
+
+**What we did**
+
+- **Versioning:** publishing copies the draft into a new `FormVersion` (1, 2, 3…), which is never edited again. `Form.publishedVersionId` points at the live one, and `Form.publishedRevision` remembers which draft revision it came from. The builder compares that with `draftRevision` to show "Publish changes".
+- **Publish is one transaction:**
+  1. Read the draft.
+  2. Check it is complete (`publishProblems`: titles, option labels, no duplicate options).
+  3. Create version N+1.
+  4. Point the form at it.
+
+  Two publishes at once both try to create N+1, and the `@@unique([formId, versionNumber])` index lets only one win (the other gets 409). Publishing with nothing new returns the current state instead of an identical version.
+
+- **Responses** belong to the version the person saw (`Response.formVersionId`). If you publish version 3 while someone is halfway through version 2, they finish and their answers are checked and stored against version 2. Deleting or renaming a question later never breaks old answers.
+- **Public endpoints** (`/public/...`, no login):
+
+  | Request                                           | Success                                              | Errors                                       |
+  | ------------------------------------------------- | ---------------------------------------------------- | -------------------------------------------- |
+  | `GET /public/forms/:slug`                         | the **live version only**, `Cache-Control: no-store` | 404, **410** closed                          |
+  | `POST /public/forms/:slug/responses`              | 201 `{ id }`, at the first answer                    | 409 version changed, 410, 429                |
+  | `POST /public/forms/:slug/responses/:id/complete` | 200                                                  | 400 per question, 409 already sent, 410, 429 |
+
+- **One validator, two places:** `validateAnswer(question, value)` lives in `packages/shared`. The fill page runs it before moving on; the API runs it again on submit, against the stored version. The person sees exactly the errors the server would return, and a hand-made request can't skip the checks.
+- **Exactly-once submit:** `UPDATE Response SET completedAt = now() WHERE id = $1 AND completedAt IS NULL` and the answer inserts run in one transaction. A double click or a second tab gets 0 rows updated, so a 409, never duplicate answers.
+- **Abuse protection:**
+  - 30 starts and 30 submissions per 10 minutes per IP.
+  - A **honeypot**: a hidden `website` field. Bots fill it in; the API answers "ok" and stores nothing, so the bot doesn't learn it was caught.
+  - Every answer is length-limited.
+- **Fill page** (`/f/:slug`):
+  - One question per screen, moving with Motion (250 ms in, 150 ms out; only a fade with "reduce motion").
+  - Keyboard: Enter moves on (Ctrl/⌘+Enter in long text), letters pick options, Y/N, digits for ratings. A click on a single choice moves on after 350 ms; arrow keys never do, so keyboard users can look through the options.
+  - Answers are kept in `sessionStorage` per tab, so a refresh doesn't lose them.
+  - "Shuffle options" gets one random order per person, kept for the visit.
+- **Size:** the public page loads only what it needs. `LazyMotion` cut its chunk from 151 kB to 100 kB.
+
+**Why**
+
+- **A copy per version instead of editing in place:** a published form is a contract with the people filling it. Copying the JSON is cheap, and it makes "which questions did this person see?" a simple lookup.
+- **The start request:** without it, people who give up never reach the server, and the completion rate (Aşama 6) would always be 100%.
+- **410 Gone for closed forms:** the form exists, it just isn't open. That's different from 404 (wrong link), and the page says so.
+- **Draft forms answer 410 on the public link, not their draft:** the public link can never show something unpublished.
+
+**Alternatives**
+
+- **One submit request with no start:** simpler, but no drop-off or completion data.
+- **Save each answer as it's given** (server-side partial responses): drop-off per question becomes possible (a "later" item in the plan), at the cost of a request per question.
+- **CAPTCHA:** stronger against bots, but it adds friction for every real person. Honeypot + rate limit first; a CAPTCHA only if spam actually shows up.
+- **Long-lived HTTP caching of the public form** (with versioned URLs): faster, but `no-store` is the safe default while forms change often.

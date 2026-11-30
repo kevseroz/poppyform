@@ -7,10 +7,13 @@ import { Preview } from '@/features/builder/Preview'
 import { QuestionList } from '@/features/builder/QuestionList'
 import { SaveIndicator } from '@/features/builder/SaveIndicator'
 import { Settings } from '@/features/builder/Settings'
+import { SharePanel } from '@/features/builder/SharePanel'
 import { useBuilder } from '@/features/builder/store'
 import { TitleEditor } from '@/features/builder/TitleEditor'
 import { useAutosave } from '@/features/builder/useAutosave'
-import { useForm } from '@/features/forms/queries'
+import { useForm, usePublishForm } from '@/features/forms/queries'
+import { Button } from '@/components/ui/Button'
+import { cn } from '@/lib/cn'
 import { ApiError } from '@/lib/api'
 
 const statusBadge = {
@@ -97,7 +100,11 @@ const iconButton =
 
 function Builder({ form }: { form: FormDetail }) {
   // Read once by useAutosave: the revision the draft was loaded at.
-  const status = useAutosave(form.id, form.draftRevision)
+  const { status, saveNow } = useAutosave(form.id, form.draftRevision)
+  const publish = usePublishForm()
+  const select = useBuilder((s) => s.select)
+  const [tab, setTab] = useState<'questions' | 'share'>('questions')
+  const [problems, setProblems] = useState<{ id: string; message: string }[]>([])
   const canUndo = useBuilder((s) => s.past.length > 0)
   const canRedo = useBuilder((s) => s.future.length > 0)
   const undo = useBuilder((s) => s.undo)
@@ -106,6 +113,33 @@ function Builder({ form }: { form: FormDetail }) {
   useUndoShortcuts()
 
   const badge = statusBadge[form.status]
+  const live = form.status === 'published'
+  const unsaved = status.kind !== 'saved'
+  const upToDate = live && !unsaved && form.publishedRevision === form.draftRevision
+
+  async function doPublish() {
+    setProblems([])
+    // Publish exactly what's on screen: make sure the last edits reached the server first.
+    if (!(await saveNow())) {
+      setProblems([
+        { id: 'general', message: 'Save didn’t finish, so nothing was published. Try again.' },
+      ])
+      return
+    }
+    publish.mutate(form.id, {
+      onSuccess: () => setTab('share'),
+      onError: (err) => {
+        const issues = err instanceof ApiError ? err.issues : undefined
+        setProblems(
+          issues
+            ? Object.entries(issues).flatMap(([id, messages]) =>
+                messages.map((message) => ({ id, message })),
+              )
+            : [{ id: 'general', message: err.message }],
+        )
+      },
+    })
+  }
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
@@ -141,25 +175,99 @@ function Builder({ form }: { form: FormDetail }) {
           </button>
           <ThemeToggle />
         </div>
+        <Button
+          size="sm"
+          onClick={doPublish}
+          loading={publish.isPending}
+          disabled={upToDate}
+          title={upToDate ? 'Everything is live' : undefined}
+        >
+          {upToDate ? '✓ Published' : live ? 'Publish changes' : 'Publish'}
+        </Button>
       </header>
 
-      <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[18rem_minmax(0,1fr)_21rem]">
-        <aside
-          aria-label="Questions"
-          className="border-b border-border bg-surface lg:overflow-y-auto lg:border-r lg:border-b-0"
+      <nav
+        aria-label="Builder sections"
+        className="flex gap-1 border-b border-border bg-surface px-3 py-1.5"
+      >
+        {(['questions', 'share'] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            aria-current={tab === t ? 'page' : undefined}
+            onClick={() => setTab(t)}
+            className={cn(
+              'h-8 rounded-full px-3.5 text-sm font-medium capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring',
+              tab === t ? 'bg-text text-bg' : 'text-text-muted hover:text-text',
+            )}
+          >
+            {t}
+          </button>
+        ))}
+      </nav>
+
+      {problems.length > 0 && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-start gap-x-4 gap-y-1 bg-danger-soft px-4 py-3 text-sm text-danger"
         >
-          <QuestionList />
-        </aside>
-        <section aria-label="Preview" className="min-h-[32rem] bg-surface-muted lg:overflow-y-auto">
-          <Preview />
-        </section>
-        <aside
-          aria-label="Settings"
-          className="border-t border-border bg-surface lg:overflow-y-auto lg:border-t-0 lg:border-l"
-        >
-          <Settings />
-        </aside>
-      </div>
+          <p className="font-semibold">Fix these before publishing:</p>
+          <ul className="flex flex-1 flex-col gap-1">
+            {problems.map((p, i) => (
+              <li key={i}>
+                {p.id.startsWith('q_') ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTab('questions')
+                      select(p.id)
+                    }}
+                    className="rounded-sm text-left underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {p.message}
+                  </button>
+                ) : (
+                  p.message
+                )}
+              </li>
+            ))}
+          </ul>
+          <button
+            type="button"
+            onClick={() => setProblems([])}
+            className="font-medium underline underline-offset-4"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {tab === 'share' ? (
+        <div className="flex-1 overflow-y-auto bg-bg">
+          <SharePanel form={form} onPublish={doPublish} publishing={publish.isPending} />
+        </div>
+      ) : (
+        <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[18rem_minmax(0,1fr)_21rem]">
+          <aside
+            aria-label="Questions"
+            className="border-b border-border bg-surface lg:overflow-y-auto lg:border-r lg:border-b-0"
+          >
+            <QuestionList />
+          </aside>
+          <section
+            aria-label="Preview"
+            className="min-h-[32rem] bg-surface-muted lg:overflow-y-auto"
+          >
+            <Preview />
+          </section>
+          <aside
+            aria-label="Settings"
+            className="border-t border-border bg-surface lg:overflow-y-auto lg:border-t-0 lg:border-l"
+          >
+            <Settings />
+          </aside>
+        </div>
+      )}
     </div>
   )
 }

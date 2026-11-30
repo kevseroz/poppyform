@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import {
   FormTheme,
-  QuestionView,
+  PreviewQuestion,
   ThankYouView,
   WelcomeView,
 } from '@/features/form-view/QuestionView'
@@ -90,7 +90,7 @@ export function Preview() {
           ) : selected === 'thankYou' ? (
             <ThankYouView screen={draft.screens.thankYou} />
           ) : question ? (
-            <QuestionView question={question} number={index + 1} />
+            <PreviewQuestion question={question} number={index + 1} />
           ) : (
             <p className="text-center text-(--f-muted)">Select a question to preview it.</p>
           )}

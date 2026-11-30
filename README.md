@@ -37,15 +37,20 @@ The web app runs on http://localhost:5173 and the API on http://localhost:4000. 
 
 ## API
 
-| Request                     | What it does                                                                                                 |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `GET /health`               | API and database status                                                                                      |
-| `GET /forms`                | List forms, newest edit first                                                                                |
-| `POST /forms`               | Create a form                                                                                                |
-| `GET /forms/:id`            | One form with its draft questions                                                                            |
-| `PATCH /forms/:id`          | Rename, archive or restore; or save the draft (`draftContent` + `baseRevision`, 409 if it changed elsewhere) |
-| `DELETE /forms/:id`         | Delete for good                                                                                              |
-| `POST /forms/:id/duplicate` | Copy as a new draft                                                                                          |
+| Request                                           | What it does                                                                                                 |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GET /health`                                     | API and database status                                                                                      |
+| `GET /forms`                                      | List forms, newest edit first                                                                                |
+| `POST /forms`                                     | Create a form                                                                                                |
+| `GET /forms/:id`                                  | One form with its draft questions                                                                            |
+| `PATCH /forms/:id`                                | Rename, archive or restore; or save the draft (`draftContent` + `baseRevision`, 409 if it changed elsewhere) |
+| `DELETE /forms/:id`                               | Delete for good                                                                                              |
+| `POST /forms/:id/duplicate`                       | Copy as a new draft                                                                                          |
+| `POST /forms/:id/publish`                         | Freeze the draft as a new version and make it live                                                           |
+| `POST /forms/:id/unpublish`                       | Stop accepting responses                                                                                     |
+| `GET /public/forms/:slug`                         | The live version of a form (no login)                                                                        |
+| `POST /public/forms/:slug/responses`              | Start a response                                                                                             |
+| `POST /public/forms/:slug/responses/:id/complete` | Send the answers                                                                                             |
 
 ## Scripts
 

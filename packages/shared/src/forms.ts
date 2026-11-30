@@ -20,13 +20,20 @@ export const formSummarySchema = z.object({
   status: formStatusSchema,
   /** Goes up by one on every draft save. Used to detect saves from an out-of-date copy. */
   draftRevision: z.number().int(),
+  /** The draftRevision that was last published, or null if never published. */
+  publishedRevision: z.number().int().nullable(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })
 export type FormSummary = z.infer<typeof formSummarySchema>
 
 /** One form with its questions, for the builder. */
-export const formDetailSchema = formSummarySchema.extend({ draftContent: draftContentSchema })
+export const formDetailSchema = formSummarySchema.extend({
+  draftContent: draftContentSchema,
+  liveVersion: z
+    .object({ versionNumber: z.number().int(), publishedAt: z.iso.datetime() })
+    .nullable(),
+})
 export type FormDetail = z.infer<typeof formDetailSchema>
 
 export const createFormSchema = z.object({ title: title.optional() })
@@ -61,3 +68,12 @@ export const apiErrorSchema = z.object({
   issues: z.record(z.string(), z.array(z.string())).optional(),
 })
 export type ApiErrorBody = z.infer<typeof apiErrorSchema>
+
+/** What the public fill page gets: the live version only, never the draft. */
+export const publicFormSchema = z.object({
+  slug: z.string(),
+  title: z.string(),
+  versionId: z.uuid(),
+  content: draftContentSchema,
+})
+export type PublicForm = z.infer<typeof publicFormSchema>

@@ -76,3 +76,15 @@ export function useDeleteForm() {
     },
   })
 }
+
+export function usePublishForm() {
+  return useFormMutation(async (id: string) =>
+    formSummarySchema.parse(await api(`/forms/${id}/publish`, { method: 'POST' })),
+  )
+}
+
+export function useUnpublishForm() {
+  return useFormMutation(async (id: string) =>
+    formSummarySchema.parse(await api(`/forms/${id}/unpublish`, { method: 'POST' })),
+  )
+}

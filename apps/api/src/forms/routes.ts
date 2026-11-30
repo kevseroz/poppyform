@@ -5,6 +5,7 @@ import {
   draftContentSchema,
   emptyDraftContent,
   FORM_TITLE_MAX,
+  publishProblems,
   updateFormSchema,
   type FormDetail,
   type FormSummary,
@@ -21,6 +22,7 @@ const summarySelect = {
   slug: true,
   status: true,
   draftRevision: true,
+  publishedRevision: true,
   createdAt: true,
   updatedAt: true,
 } satisfies Prisma.FormSelect
@@ -92,11 +94,22 @@ formsRouter.post('/', async (req, res) => {
 formsRouter.get('/:id', async (req, res) => {
   const form = await prisma.form.findFirst({
     where: { id: formId(req.params.id), ownerId: currentUserId(req) },
-    select: { ...summarySelect, draftContent: true },
+    select: {
+      ...summarySelect,
+      draftContent: true,
+      publishedVersion: { select: { versionNumber: true, publishedAt: true } },
+    },
   })
   if (!form) throw new HttpError(404, 'Not found')
-  const { draftContent, ...summary } = form
-  const body: FormDetail = { ...toSummary(summary), draftContent: readDraft(draftContent, form.id) }
+  const { draftContent, publishedVersion, ...summary } = form
+  const body: FormDetail = {
+    ...toSummary(summary),
+    draftContent: readDraft(draftContent, form.id),
+    liveVersion: publishedVersion && {
+      versionNumber: publishedVersion.versionNumber,
+      publishedAt: publishedVersion.publishedAt.toISOString(),
+    },
+  }
   res.json(body)
 })
 
@@ -162,4 +175,82 @@ formsRouter.post('/:id/duplicate', async (req, res) => {
     ownerId,
   })
   res.status(201).location(`/forms/${form.id}`).json(toSummary(form))
+})
+
+/**
+ * Publish: freeze the current draft as version N+1 and make it the one people see.
+ * Everything happens in one transaction, so a half-published form can't exist.
+ */
+formsRouter.post('/:id/publish', async (req, res) => {
+  const id = formId(req.params.id)
+  const ownerId = currentUserId(req)
+
+  try {
+    const form = await prisma.$transaction(async (tx) => {
+      const current = await tx.form.findFirst({
+        where: { id, ownerId },
+        select: { ...summarySelect, draftContent: true },
+      })
+      if (!current) throw new HttpError(404, 'Not found')
+      const { draftContent, ...summary } = current
+
+      // Nothing new since the last publish: don't make an identical version.
+      if (current.status === 'published' && current.publishedRevision === current.draftRevision) {
+        return summary
+      }
+
+      const draft = draftContentSchema.safeParse(draftContent)
+      if (!draft.success)
+        throw new HttpError(400, 'This draft can’t be published. Reload the builder.')
+      const problems = publishProblems(draft.data)
+      if (problems.length) {
+        const issues: Record<string, string[]> = {}
+        for (const p of problems) (issues[p.questionId ?? 'general'] ??= []).push(p.message)
+        throw new HttpError(400, 'Fix these before publishing.', issues)
+      }
+
+      const last = await tx.formVersion.findFirst({
+        where: { formId: id },
+        orderBy: { versionNumber: 'desc' },
+        select: { versionNumber: true },
+      })
+      const version = await tx.formVersion.create({
+        data: {
+          formId: id,
+          versionNumber: (last?.versionNumber ?? 0) + 1,
+          content: draft.data as Prisma.InputJsonValue,
+        },
+      })
+      return tx.form.update({
+        where: { id },
+        data: {
+          status: 'published',
+          publishedVersionId: version.id,
+          publishedRevision: current.draftRevision,
+        },
+        select: summarySelect,
+      })
+    })
+    res.json(toSummary(form))
+  } catch (err) {
+    // Two publishes at once both try to create version N+1; the unique index stops one.
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+      throw new HttpError(409, 'This form is already being published. Try again in a moment.')
+    }
+    throw err
+  }
+})
+
+/** Stop accepting responses. The versions and responses stay; publishing again reopens it. */
+formsRouter.post('/:id/unpublish', async (req, res) => {
+  const id = formId(req.params.id)
+  const ownerId = currentUserId(req)
+  const current = await prisma.form.findFirst({ where: { id, ownerId }, select: { status: true } })
+  if (!current) throw new HttpError(404, 'Not found')
+  const form = await prisma.form.update({
+    where: { id, ownerId },
+    data: current.status === 'published' ? { status: 'draft' } : {},
+    select: summarySelect,
+  })
+  res.json(toSummary(form))
 })

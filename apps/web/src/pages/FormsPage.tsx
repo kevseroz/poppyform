@@ -315,8 +315,8 @@ export function FormsPage() {
           if (toDelete) remove.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })
         }}
       >
-        This deletes the form for good, and its link stops working. If you might need it later,
-        archive it instead.
+        This deletes the form and all of its responses for good, and its link stops working. If you
+        might need it later, archive it instead.
       </ConfirmDialog>
     </div>
   )

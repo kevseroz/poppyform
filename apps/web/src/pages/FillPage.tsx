@@ -1,0 +1,477 @@
+import { useQuery } from '@tanstack/react-query'
+// LazyMotion + m loads only the DOM animation features (~15 kB instead of the full library).
+import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Link, useParams } from 'react-router'
+import {
+  publicFormSchema,
+  validateAnswer,
+  type AnswerValue,
+  type Answers,
+  type PublicForm,
+  type Question,
+} from '@formbloom/shared'
+import {
+  displayOptions,
+  FormTheme,
+  OTHER,
+  QuestionView,
+  ThankYouView,
+  WelcomeView,
+  type AnswerChange,
+} from '@/features/form-view/QuestionView'
+import { api, ApiError } from '@/lib/api'
+
+/** -1 = welcome screen, 0…n-1 = questions, n = thank-you screen. */
+type Step = number
+
+type Saved = {
+  versionId: string
+  answers: Answers
+  step: Step
+  responseId: string | null
+  orders: Record<string, string[]>
+}
+
+const storageKey = (slug: string) => `formbloom:fill:${slug}`
+
+/** Answers survive a refresh of this tab. sessionStorage is per tab and gone when it closes. */
+function loadSaved(form: PublicForm): Saved | null {
+  try {
+    const raw = sessionStorage.getItem(storageKey(form.slug))
+    const saved = raw ? (JSON.parse(raw) as Saved) : null
+    // A new version may have different questions: start over rather than mix them up.
+    return saved?.versionId === form.versionId ? saved : null
+  } catch {
+    return null
+  }
+}
+
+function shuffled<T>(items: T[]) {
+  const a = [...items]
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j]!, a[i]!]
+  }
+  return a
+}
+
+/** One random option order per person, kept for the whole visit. */
+function optionOrders(questions: Question[]) {
+  const orders: Record<string, string[]> = {}
+  for (const q of questions) {
+    if ('shuffle' in q && q.shuffle) orders[q.id] = shuffled(q.options.map((o) => o.id))
+  }
+  return orders
+}
+
+export function FillPage() {
+  const { slug = '' } = useParams()
+  const form = useQuery({
+    queryKey: ['public-form', slug],
+    queryFn: async () => publicFormSchema.parse(await api(`/public/forms/${slug}`)),
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+
+  useEffect(() => {
+    if (form.data) document.title = form.data.title
+  }, [form.data])
+
+  if (form.isPending) {
+    return (
+      <Shell>
+        <span
+          aria-label="Loading"
+          className="size-6 animate-spin rounded-full border-2 border-(--f-accent) border-r-transparent"
+        />
+      </Shell>
+    )
+  }
+  if (form.isError) {
+    const status = form.error instanceof ApiError ? form.error.status : 0
+    return (
+      <Shell>
+        <Message
+          title={
+            status === 404
+              ? 'This form doesn’t exist'
+              : status === 410
+                ? 'This form is closed'
+                : 'This form didn’t load'
+          }
+          body={
+            status === 404
+              ? 'Check the link you were sent.'
+              : status === 410
+                ? 'It isn’t accepting responses right now.'
+                : form.error.message
+          }
+        />
+      </Shell>
+    )
+  }
+  return <Fill key={form.data.versionId} form={form.data} />
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <FormTheme className="grid min-h-dvh place-items-center px-6 text-center">{children}</FormTheme>
+  )
+}
+
+function Message({ title, body }: { title: string; body: string }) {
+  return (
+    <div className="max-w-md">
+      <h1 className="text-2xl font-semibold text-balance">{title}</h1>
+      <p className="mt-2 text-pretty text-(--f-muted)">{body}</p>
+      <MadeWith className="mt-10" />
+    </div>
+  )
+}
+
+function MadeWith({ className }: { className?: string }) {
+  return (
+    <Link
+      to="/"
+      className={`inline-block rounded-lg bg-(--f-text)/6 px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent) ${className ?? ''}`}
+    >
+      Made with Formbloom
+    </Link>
+  )
+}
+
+function isTyping(el: EventTarget | null) {
+  if (!(el instanceof HTMLElement)) return false
+  if (el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) return true
+  return el instanceof HTMLInputElement && !['radio', 'checkbox'].includes(el.type)
+}
+
+function Fill({ form }: { form: PublicForm }) {
+  const { questions, screens } = form.content
+  const total = questions.length
+  const reduceMotion = useReducedMotion()
+
+  const [saved] = useState(() => loadSaved(form))
+  const [answers, setAnswers] = useState<Answers>(saved?.answers ?? {})
+  const [step, setStep] = useState<Step>(saved?.step ?? (screens.welcome.enabled ? -1 : 0))
+  const [orders] = useState(() => saved?.orders ?? optionOrders(questions))
+  const [direction, setDirection] = useState<1 | -1>(1)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [submitting, setSubmitting] = useState(false)
+  const [banner, setBanner] = useState<string | null>(null)
+
+  // Latest answers for timers and key handlers, which outlive the render that made them.
+  const answersRef = useRef(answers)
+  useLayoutEffect(() => {
+    answersRef.current = answers
+  })
+  const responseId = useRef<string | null>(saved?.responseId ?? null)
+  const starting = useRef<Promise<string | null> | null>(null)
+  const honeypot = useRef<HTMLInputElement>(null)
+  const advanceTimer = useRef<number | undefined>(undefined)
+
+  // Keep progress in this tab until the answers are sent.
+  useEffect(() => {
+    if (step >= total) {
+      sessionStorage.removeItem(storageKey(form.slug))
+      return
+    }
+    try {
+      const data: Saved = {
+        versionId: form.versionId,
+        answers,
+        step,
+        responseId: responseId.current,
+        orders,
+      }
+      sessionStorage.setItem(storageKey(form.slug), JSON.stringify(data))
+    } catch {
+      // Private mode or full storage: filling still works, it just won't survive a refresh.
+    }
+  }, [answers, step, orders, form, total])
+
+  /** Tell the server someone started (once), so unfinished responses can be counted. */
+  const ensureStarted = useCallback(() => {
+    if (responseId.current) return Promise.resolve(responseId.current)
+    starting.current ??= api(`/public/forms/${form.slug}/responses`, {
+      method: 'POST',
+      body: { versionId: form.versionId },
+    })
+      .then((r) => {
+        responseId.current = (r as { id: string }).id
+        return responseId.current
+      })
+      .catch((err) => {
+        starting.current = null
+        if (err instanceof ApiError && err.status === 409) setBanner(err.message)
+        if (err instanceof ApiError && err.status === 410) setBanner('This form was just closed.')
+        return null
+      })
+    return starting.current
+  }, [form.slug, form.versionId])
+
+  const go = useCallback((next: Step, dir: 1 | -1) => {
+    window.clearTimeout(advanceTimer.current)
+    setDirection(dir)
+    setStep(next)
+  }, [])
+
+  const submit = useCallback(async () => {
+    setSubmitting(true)
+    setBanner(null)
+    try {
+      const id = await ensureStarted()
+      if (!id) {
+        setBanner((b) => b ?? 'Couldn’t send your answers. Check your connection and try again.')
+        return
+      }
+      await api(`/public/forms/${form.slug}/responses/${id}/complete`, {
+        method: 'POST',
+        body: { answers: answersRef.current, website: honeypot.current?.value || undefined },
+      })
+      go(total, 1)
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 409) return go(total, 1) // already sent
+      if (err instanceof ApiError && err.status === 400 && err.issues) {
+        // Same validator as the server, so this is rare; take the person to the first problem.
+        const issues = err.issues
+        setErrors(Object.fromEntries(Object.entries(issues).map(([k, v]) => [k, v[0] ?? ''])))
+        const first = questions.findIndex((q) => issues[q.id])
+        if (first !== -1) go(first, -1)
+        return
+      }
+      setBanner(err instanceof Error ? err.message : 'Something went wrong. Try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }, [ensureStarted, form.slug, go, questions, total])
+
+  const next = useCallback(() => {
+    if (step < 0) return go(0, 1)
+    const q = questions[step]
+    if (!q) return
+    const error = validateAnswer(q, answersRef.current[q.id])
+    if (error) {
+      setErrors((e) => ({ ...e, [q.id]: error }))
+      return
+    }
+    if (step === total - 1) void submit()
+    else go(step + 1, 1)
+  }, [go, questions, step, submit, total])
+
+  const back = () => {
+    if (step > 0) go(step - 1, -1)
+    else if (step === 0 && screens.welcome.enabled) go(-1, -1)
+  }
+
+  const setAnswer =
+    (q: Question): AnswerChange =>
+    (value, opts) => {
+      setAnswers((a) => {
+        const nextAnswers = { ...a }
+        if (value === undefined) delete nextAnswers[q.id]
+        else nextAnswers[q.id] = value
+        return nextAnswers
+      })
+      setErrors((e) => (e[q.id] ? { ...e, [q.id]: '' } : e))
+      void ensureStarted()
+      // A short pause after a click, so the person sees their pick before moving on.
+      if (opts?.advance) {
+        window.clearTimeout(advanceTimer.current)
+        advanceTimer.current = window.setTimeout(() => nextRef.current(), 350)
+      }
+    }
+  const nextRef = useRef(next)
+  useLayoutEffect(() => {
+    nextRef.current = next
+  })
+
+  // Keyboard: Enter moves on (Ctrl/⌘+Enter in long text), letters pick options, Y/N, digits.
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (step >= total || submitting) return
+      const target = e.target
+      if (e.key === 'Enter') {
+        if (target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement) return
+        if (target instanceof HTMLTextAreaElement && !(e.metaKey || e.ctrlKey)) return
+        e.preventDefault()
+        nextRef.current()
+        return
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || isTyping(target) || step < 0) return
+      const q = questions[step]
+      if (!q) return
+      const key = e.key.toLowerCase()
+      const change = setAnswer(q)
+
+      if (q.type === 'single_choice' || q.type === 'multiple_choice') {
+        const index = key.length === 1 ? key.charCodeAt(0) - 97 : -1
+        const option = displayOptions(q, orders[q.id])[index]
+        if (!option) return
+        e.preventDefault()
+        if (q.type === 'single_choice') {
+          if (option.id === OTHER) change({ other: '' })
+          else change({ optionId: option.id }, { advance: true })
+        } else {
+          const current = answersRef.current[q.id] as
+            { optionIds: string[]; other?: string } | undefined
+          const ids = current?.optionIds ?? []
+          if (option.id === OTHER) {
+            change({ optionIds: ids, ...(current?.other === undefined ? { other: '' } : {}) })
+          } else {
+            const nextIds = ids.includes(option.id)
+              ? ids.filter((x) => x !== option.id)
+              : [...ids, option.id]
+            change(
+              nextIds.length || current?.other !== undefined
+                ? { ...current, optionIds: nextIds }
+                : undefined,
+            )
+          }
+        }
+      } else if (q.type === 'yes_no' && (key === 'y' || key === 'n')) {
+        e.preventDefault()
+        change(key === 'y', { advance: true })
+      } else if (q.type === 'rating' && /^\d$/.test(key)) {
+        const n = Number(key)
+        if (q.scale === 'stars' ? n >= 1 && n <= 5 : true) {
+          e.preventDefault()
+          change(n, { advance: true })
+        }
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  })
+
+  // Move focus to the new step: straight into the field for typed answers, otherwise to
+  // the step itself so screen readers read the new question.
+  // A stable ref callback runs once per mounted step (each step is a new keyed element,
+  // which mounts only after the previous one has animated out).
+  const focusStep = useCallback((root: HTMLDivElement | null) => {
+    if (!root) return
+    requestAnimationFrame(() => {
+      const field = root.querySelector<HTMLElement>(
+        'input[data-answer-input]:not([type=date]), textarea[data-answer-input]',
+      )
+      ;(field ?? root).focus({ preventScroll: true })
+    })
+  }, [])
+
+  const progress = step < 0 ? 0 : Math.min(step, total) / total
+  const offset = reduceMotion ? 0 : 28
+
+  return (
+    <FormTheme className="flex min-h-dvh flex-col">
+      {/* The real progress element is for screen readers; the bar below is what people see. */}
+      <progress
+        className="sr-only"
+        aria-label="Progress"
+        max={total}
+        value={Math.max(0, Math.min(step, total))}
+      />
+      <div aria-hidden className="fixed inset-x-0 top-0 z-10 h-1 bg-(--f-line)">
+        <div
+          className="h-full origin-left bg-(--f-accent) transition-transform duration-300 ease-out"
+          style={{ transform: `scaleX(${progress})` }}
+        />
+      </div>
+
+      {banner && (
+        <div
+          role="alert"
+          className="fixed inset-x-4 top-4 z-20 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-(--f-text) px-4 py-3 text-sm text-(--f-bg) shadow-lg"
+        >
+          {banner}
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="shrink-0 font-semibold underline"
+          >
+            Reload
+          </button>
+        </div>
+      )}
+
+      <main className="flex flex-1 flex-col justify-center overflow-hidden px-6 py-16 sm:px-12">
+        <LazyMotion features={domAnimation} strict>
+          <AnimatePresence mode="wait" initial={false} custom={direction}>
+            <m.div
+              key={step}
+              ref={focusStep}
+              tabIndex={-1}
+              custom={direction}
+              initial={{ opacity: 0, y: direction * offset }}
+              animate={{
+                opacity: 1,
+                y: 0,
+                transition: { duration: 0.25, ease: [0.23, 1, 0.32, 1] },
+              }}
+              exit={{
+                opacity: 0,
+                y: -direction * offset,
+                transition: { duration: 0.15, ease: 'easeIn' },
+              }}
+              className={`mx-auto flex w-full max-w-2xl flex-col outline-none ${step >= total ? 'items-center' : ''}`}
+            >
+              {step < 0 ? (
+                <WelcomeView screen={screens.welcome} onStart={() => go(0, 1)} />
+              ) : step >= total ? (
+                <ThankYouView screen={screens.thankYou} footer={<MadeWith className="mt-10" />} />
+              ) : (
+                <QuestionView
+                  question={questions[step]!}
+                  number={step + 1}
+                  value={answers[questions[step]!.id] as AnswerValue | undefined}
+                  onChange={setAnswer(questions[step]!)}
+                  error={errors[questions[step]!.id] || null}
+                  order={orders[questions[step]!.id]}
+                  onNext={next}
+                  nextLabel={step === total - 1 ? 'Submit' : 'OK'}
+                  pending={submitting}
+                />
+              )}
+            </m.div>
+          </AnimatePresence>
+        </LazyMotion>
+      </main>
+
+      {step >= 0 && step < total && (
+        <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2">
+          <MadeWith className="hidden sm:inline-block" />
+          <div className="flex overflow-hidden rounded-lg bg-(--f-accent) text-(--f-accent-fg)">
+            <button
+              type="button"
+              aria-label="Previous question"
+              disabled={step === 0 && !screens.welcome.enabled}
+              onClick={back}
+              className="grid size-10 place-items-center disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
+            >
+              ↑
+            </button>
+            <button
+              type="button"
+              aria-label="Next question"
+              onClick={next}
+              disabled={submitting}
+              className="grid size-10 place-items-center border-l border-(--f-accent-fg)/25 disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
+            >
+              ↓
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Honeypot: hidden from people and screen readers; only bots fill it in. */}
+      <input
+        ref={honeypot}
+        name="website"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden
+        className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
+      />
+    </FormTheme>
+  )
+}

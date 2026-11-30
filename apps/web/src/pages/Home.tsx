@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { healthSchema } from '@formbloom/shared'
+import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { api } from '@/lib/api'
 
@@ -16,27 +17,40 @@ export function Home() {
   }, [])
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-6 px-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold">Formbloom</h1>
+    <div className="mx-auto flex min-h-dvh max-w-6xl flex-col px-4 sm:px-6">
+      <header className="flex h-16 items-center justify-between">
+        <Logo />
         <ThemeToggle />
-      </div>
-      <p className="text-text-muted">Forms people enjoy filling in. Under construction.</p>
-      <p className="text-sm">
-        API:{' '}
-        <span
-          className={apiState === 'up' ? 'text-success' : apiState === 'down' ? 'text-danger' : ''}
+      </header>
+      <main className="flex flex-1 flex-col justify-center gap-5 pb-24">
+        <h1 className="max-w-xl font-display text-5xl font-bold tracking-[-0.02em] text-balance">
+          Forms people enjoy filling in.
+        </h1>
+        <p className="max-w-md text-pretty text-text-muted">
+          One question at a time, your colors, and answers you can read at a glance. Under
+          construction.
+        </p>
+        <p className="text-sm text-text-muted">
+          API:{' '}
+          <span
+            className={
+              apiState === 'up' ? 'text-success' : apiState === 'down' ? 'text-danger' : ''
+            }
+          >
+            {apiState === 'checking'
+              ? 'checking…'
+              : apiState === 'up'
+                ? 'connected'
+                : 'not reachable'}
+          </span>
+        </p>
+        <Link
+          to="/design"
+          className="w-fit rounded-sm text-sm font-medium text-accent underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          {apiState === 'checking'
-            ? 'checking…'
-            : apiState === 'up'
-              ? 'connected'
-              : 'not reachable'}
-        </span>
-      </p>
-      <Link to="/design" className="text-sm text-accent underline underline-offset-4">
-        Base components →
-      </Link>
-    </main>
+          Base components →
+        </Link>
+      </main>
+    </div>
   )
 }

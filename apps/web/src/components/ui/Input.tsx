@@ -23,7 +23,7 @@ export function Input({ label, hint, error, id, className, ...props }: InputProp
         aria-describedby={describedBy}
         className={cn(
           // 16px text so iOS Safari doesn't zoom the page on focus.
-          'h-10 rounded-lg border border-border bg-surface px-3 text-base text-text',
+          'h-11 rounded-xl border border-border bg-surface px-3.5 text-base text-text',
           'placeholder:text-text-muted',
           'focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring',
           'aria-invalid:border-danger aria-invalid:focus-visible:outline-danger',

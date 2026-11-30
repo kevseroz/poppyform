@@ -22,5 +22,9 @@
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2"
+  },
+  "dependencies": {
+    "@neon/config": "^1.14.8",
+    "@neon/env": "^2.1.11"
   }
 }

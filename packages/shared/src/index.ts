@@ -1,7 +1,8 @@
 import { z } from 'zod'
 
 export const healthSchema = z.object({
-  status: z.literal('ok'),
+  status: z.enum(['ok', 'degraded']),
+  database: z.enum(['up', 'down']),
   time: z.string(),
 })
 

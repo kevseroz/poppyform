@@ -3,17 +3,40 @@ import { Link } from 'react-router'
 import { healthSchema } from '@formbloom/shared'
 import { Logo } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
-import { api } from '@/lib/api'
+type State = 'checking' | 'up' | 'down'
 
-type ApiState = 'checking' | 'up' | 'down'
+const label: Record<State, string> = {
+  checking: 'checking…',
+  up: 'connected',
+  down: 'not reachable',
+}
+const tone: Record<State, string> = { checking: '', up: 'text-success', down: 'text-danger' }
+
+function Status({ name, state }: { name: string; state: State }) {
+  return (
+    <span>
+      {name}: <span className={tone[state]}>{label[state]}</span>
+    </span>
+  )
+}
 
 export function Home() {
-  const [apiState, setApiState] = useState<ApiState>('checking')
+  const [apiState, setApiState] = useState<State>('checking')
+  const [dbState, setDbState] = useState<State>('checking')
 
   useEffect(() => {
-    api('/health')
-      .then((body) => setApiState(healthSchema.safeParse(body).success ? 'up' : 'down'))
-      .catch(() => setApiState('down'))
+    // Not the api() helper: a 503 here still carries a useful body (API up, database down).
+    fetch(`${import.meta.env.VITE_API_URL ?? '/api'}/health`)
+      .then((res) => res.json())
+      .then((body) => {
+        const health = healthSchema.parse(body)
+        setApiState('up')
+        setDbState(health.database)
+      })
+      .catch(() => {
+        setApiState('down')
+        setDbState('down')
+      })
   }, [])
 
   return (
@@ -30,19 +53,9 @@ export function Home() {
           One question at a time, your colors, and answers you can read at a glance. Under
           construction.
         </p>
-        <p className="text-sm text-text-muted">
-          API:{' '}
-          <span
-            className={
-              apiState === 'up' ? 'text-success' : apiState === 'down' ? 'text-danger' : ''
-            }
-          >
-            {apiState === 'checking'
-              ? 'checking…'
-              : apiState === 'up'
-                ? 'connected'
-                : 'not reachable'}
-          </span>
+        <p className="flex gap-4 text-sm text-text-muted">
+          <Status name="API" state={apiState} />
+          <Status name="Database" state={dbState} />
         </p>
         <Link
           to="/design"

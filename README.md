@@ -7,7 +7,8 @@ Work in progress. The full plan is in `../PLAN.md`.
 ## Stack
 
 - **Web:** React, Vite, TypeScript, Tailwind CSS, React Router
-- **API:** Node.js, Express, TypeScript, Zod
+- **API:** Node.js, Express, TypeScript, Zod, Prisma 7 + node-postgres
+- **Database:** PostgreSQL on Neon
 - **Shared:** Zod schemas and types used by both sides
 
 ## Layout
@@ -25,10 +26,11 @@ Requires Node 22.
 
 ```bash
 npm install
-cp apps/api/.env.example apps/api/.env
-cp apps/web/.env.example apps/web/.env
+neon env pull        # writes DATABASE_URL and DATABASE_URL_UNPOOLED to .env.local (needs `neon login`)
 npm run dev
 ```
+
+The database is Neon Postgres (project `formbloom`, branch `production`), set up from `neon.ts`. The API uses the pooled `DATABASE_URL`; Prisma migrations use the direct `DATABASE_URL_UNPOOLED`.
 
 The web app runs on http://localhost:5173 and the API on http://localhost:4000. In development Vite forwards `/api/*` to the API, so the browser only talks to one origin.
 

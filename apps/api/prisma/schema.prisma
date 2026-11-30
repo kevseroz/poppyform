@@ -1,0 +1,11 @@
+// Tables are added stage by stage, each with its own migration (see docs/notes.md).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}

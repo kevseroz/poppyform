@@ -2,6 +2,7 @@ import cors from 'cors'
 import express, { type ErrorRequestHandler } from 'express'
 import helmet from 'helmet'
 import type { Health } from '@formbloom/shared'
+import { prisma } from './db'
 import { env } from './env'
 
 export function createApp() {
@@ -11,9 +12,20 @@ export function createApp() {
   app.use(cors({ origin: env.CORS_ORIGIN.split(','), credentials: true }))
   app.use(express.json({ limit: '1mb' }))
 
-  app.get('/health', (_req, res) => {
-    const body: Health = { status: 'ok', time: new Date().toISOString() }
-    res.json(body)
+  app.get('/health', async (_req, res) => {
+    let database: Health['database'] = 'up'
+    try {
+      await prisma.$queryRaw`SELECT 1`
+    } catch (err) {
+      console.error('Database health check failed:', err)
+      database = 'down'
+    }
+    const body: Health = {
+      status: database === 'up' ? 'ok' : 'degraded',
+      database,
+      time: new Date().toISOString(),
+    }
+    res.status(database === 'up' ? 200 : 503).json(body)
   })
 
   app.use((_req, res) => {

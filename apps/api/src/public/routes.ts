@@ -21,17 +21,19 @@ import { HttpError, parseBody } from '../http'
  */
 export const publicRouter = Router()
 
-const limiter = rateLimit({
-  windowMs: 10 * 60 * 1000,
-  limit: 30,
-  standardHeaders: 'draft-8',
-  legacyHeaders: false,
-  handler: (_req, res) => {
-    res
-      .status(429)
-      .json({ error: 'Too many submissions from your network. Try again in a few minutes.' })
-  },
-})
+/** 30 per 10 minutes per IP. One counter per route: each person makes one start and one submit. */
+const limiter = () =>
+  rateLimit({
+    windowMs: 10 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      res
+        .status(429)
+        .json({ error: 'Too many submissions from your network. Try again in a few minutes.' })
+    },
+  })
 
 const closed = () => new HttpError(410, 'This form isn’t accepting responses right now.')
 
@@ -66,7 +68,7 @@ publicRouter.get('/forms/:slug', async (req, res) => {
 })
 
 /** Called at the first answer, so unfinished responses can be counted (completion rate). */
-publicRouter.post('/forms/:slug/responses', limiter, async (req, res) => {
+publicRouter.post('/forms/:slug/responses', limiter(), async (req, res) => {
   const { versionId } = parseBody(startResponseSchema, req.body)
   const form = await liveForm(param(req, 'slug'))
   if (versionId !== form.version.id) {
@@ -79,7 +81,7 @@ publicRouter.post('/forms/:slug/responses', limiter, async (req, res) => {
   res.status(201).json(response)
 })
 
-publicRouter.post('/forms/:slug/responses/:id/complete', limiter, async (req, res) => {
+publicRouter.post('/forms/:slug/responses/:id/complete', limiter(), async (req, res) => {
   const { answers, website } = parseBody(completeResponseSchema, req.body)
   const id = z.uuid().safeParse(param(req, 'id'))
   if (!id.success) throw new HttpError(404, 'Not found')

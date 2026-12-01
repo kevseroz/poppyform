@@ -48,6 +48,10 @@ The web app runs on http://localhost:5173 and the API on http://localhost:4000. 
 | `POST /forms/:id/duplicate`                       | Copy as a new draft                                                                                          |
 | `POST /forms/:id/publish`                         | Freeze the draft as a new version and make it live                                                           |
 | `POST /forms/:id/unpublish`                       | Stop accepting responses                                                                                     |
+| `GET /forms/:id/summary`                          | Totals, completion rate and per-question results (`?range=7d\|30d\|90d\|all`)                                |
+| `GET /forms/:id/responses`                        | Responses, paged and searchable (`?page&pageSize&q&range`)                                                   |
+| `DELETE /forms/:id/responses/:rid`                | Delete one response                                                                                          |
+| `GET /forms/:id/responses.csv`                    | Download responses as CSV                                                                                    |
 | `GET /public/forms/:slug`                         | The live version of a form (no login)                                                                        |
 | `POST /public/forms/:slug/responses`              | Start a response                                                                                             |
 | `POST /public/forms/:slug/responses/:id/complete` | Send the answers                                                                                             |

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { FormDetail } from '@formbloom/shared'
 import { ThemeToggle } from '@/components/ThemeToggle'
@@ -16,6 +16,9 @@ import { useForm, usePublishForm } from '@/features/forms/queries'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { ApiError } from '@/lib/api'
+
+// Charts (Recharts) load only when the Responses tab is opened.
+const ResultsPanel = lazy(() => import('@/features/results/ResultsPanel'))
 
 const statusBadge = {
   published: { label: 'Published', tone: 'success' },
@@ -104,7 +107,7 @@ function Builder({ form }: { form: FormDetail }) {
   const { status, saveNow } = useAutosave(form.id, form.draftRevision)
   const publish = usePublishForm()
   const select = useBuilder((s) => s.select)
-  const [tab, setTab] = useState<'questions' | 'logic' | 'share'>('questions')
+  const [tab, setTab] = useState<'questions' | 'logic' | 'share' | 'responses'>('questions')
   const [problems, setProblems] = useState<{ id: string; message: string }[]>([])
   const canUndo = useBuilder((s) => s.past.length > 0)
   const canRedo = useBuilder((s) => s.future.length > 0)
@@ -191,7 +194,7 @@ function Builder({ form }: { form: FormDetail }) {
         aria-label="Builder sections"
         className="flex gap-1 border-b border-border bg-surface px-3 py-1.5"
       >
-        {(['questions', 'logic', 'share'] as const).map((t) => (
+        {(['questions', 'logic', 'share', 'responses'] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -248,6 +251,19 @@ function Builder({ form }: { form: FormDetail }) {
       {tab === 'share' ? (
         <div className="flex-1 overflow-y-auto bg-bg">
           <SharePanel form={form} onPublish={doPublish} publishing={publish.isPending} />
+        </div>
+      ) : tab === 'responses' ? (
+        <div className="flex-1 overflow-y-auto bg-bg">
+          <Suspense
+            fallback={
+              <div
+                aria-label="Loading results"
+                className="mx-auto mt-8 h-64 max-w-5xl animate-pulse rounded-3xl bg-surface-muted"
+              />
+            }
+          >
+            <ResultsPanel form={form} />
+          </Suspense>
         </div>
       ) : tab === 'logic' ? (
         <div className="flex-1 overflow-y-auto bg-bg">

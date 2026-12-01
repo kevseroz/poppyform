@@ -22,6 +22,8 @@ export const formSummarySchema = z.object({
   draftRevision: z.number().int(),
   /** The draftRevision that was last published, or null if never published. */
   publishedRevision: z.number().int().nullable(),
+  /** Finished responses. */
+  responseCount: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
 })

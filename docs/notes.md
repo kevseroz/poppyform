@@ -227,3 +227,41 @@ What each stage built, why it was built that way, and what else could have been 
 - **Backward jumps + cycle detection** (depth-first search for a back edge): more flexible ("loop until confirmed"), but every edit needs a graph check, and the form becomes hard to understand.
 - **"Show if" conditions on each question** instead of jumps: easy for simple cases, but many conditions spread over many questions are hard to see at a glance. One kind of rule, in one place, keeps it simple.
 - **AND/OR condition groups:** more powerful. Two rules (OR) or nested jumps cover most real forms for now.
+
+## Aşama 6: Responses and analysis
+
+**What we did**
+
+- **Summary** (`GET /forms/:id/summary?range=7d|30d|90d|all`): six SQL queries run in parallel, each one aggregating in the database:
+  - **Totals:** `count(*)` started, `count("completedAt")` finished, and the **median** time to finish with `percentile_cont(0.5) WITHIN GROUP (…) FILTER (WHERE completed)`. The median, so one tab left open overnight doesn't wreck the "typical time".
+  - **Answers per question:** `GROUP BY "questionId"`.
+  - **Choice buckets:** `CASE` picks the option id out of the JSON answer (`value->>'optionId'`, or `__other`), then `GROUP BY question, bucket`.
+  - **Multiple choice:** `CROSS JOIN LATERAL jsonb_array_elements_text(value->'optionIds')` unnests the picks so each option counts once per response.
+  - **Numbers:** `avg`, median, `min`, `max` over `(value #>> '{}')::numeric`.
+  - **Latest written answers:** `row_number() OVER (PARTITION BY "questionId" ORDER BY "completedAt" DESC) <= 5`, a window function to get the newest 5 per question in one query.
+
+  NPS is computed from the 0–10 counts: % promoters (9–10) minus % detractors (0–6).
+
+- **Across versions:** the question list is the latest version's questions, then any questions only older versions had (marked "removed", with their old answers). Each answer is formatted with **the version that person saw**, so a renamed option still shows the label they actually picked.
+- **List** (`GET /forms/:id/responses?page&pageSize&q&range`): `LIMIT/OFFSET` pages plus a `count(*)` for "1–25 of 214". Search runs `EXISTS (… value::text ILIKE $1)` with LIKE wildcards escaped, so searching "50%" means the text "50%".
+- **Delete one response** (spam): `DELETE … WHERE id = $1 AND formId = $2`. The form id in the condition is what stops deleting someone else's response.
+- **CSV** (`GET /forms/:id/responses.csv`): streamed in batches of 500 with a cursor, so memory stays flat no matter how many responses there are.
+  - A UTF-8 BOM, so Excel shows ç/ş/ğ correctly.
+  - RFC 4180 quoting (commas, quotes, line breaks).
+  - **CSV injection** defused: a cell starting with `= + - @` gets a leading `'`, because a spreadsheet would otherwise run `=HYPERLINK(...)` typed by a stranger.
+- **Dashboard cards** show finished-response counts, via Prisma's filtered relation count (`_count: { responses: { where: { completedAt: { not: null } } } }`), one query for the whole list.
+- **All SQL uses tagged templates** (`prisma.$queryRaw\`… ${value}\``), so values are always sent as parameters, never pasted into the SQL text. No SQL injection even with raw queries.
+- **Web:** a Responses tab in the builder with Summary (stat tiles and a chart per question) and All responses (a table with search, pages and a response detail with delete). Charts use Recharts, loaded only when the tab opens. Colors were checked with a palette validator for color-blind separation and contrast in both light and dark mode.
+
+**Why**
+
+- **Aggregate in the database, not in Node:** sending 10,000 answers to Node to count them moves a lot of data for six numbers. `GROUP BY` sends back only the counts.
+- **Six focused queries instead of one giant one:** each one is readable and uses the right JSON operator for its answer type. They run in parallel, so the page waits for the slowest one, not the sum.
+- **Offset pagination for this table:** the owner wants page numbers and a total, and the list barely changes while they look. Cursor pagination (used for the CSV) is better for huge or fast-changing lists and infinite scroll.
+
+**Alternatives**
+
+- **Pre-computed counters** (update a summary row on every submit): instant reads, but every submit does extra writes and the counters can drift. Only worth it at a much larger scale.
+- **Materialized views** refreshed on a schedule: fast, but slightly stale numbers.
+- **Full-text search** (`tsvector`) instead of `ILIKE`: faster and smarter for large text, but overkill for one form's answers.
+- **Generating the CSV in the browser** from the API data: no extra endpoint, but the browser would have to download every response first.

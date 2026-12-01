@@ -296,6 +296,14 @@ export function FormsPage() {
                         Edited {timeAgo(form.updatedAt)}
                       </span>
                     </div>
+                    <p className="flex items-baseline gap-1.5 border-t border-border pt-3">
+                      <span className="font-display text-2xl font-semibold tabular-nums">
+                        {form.responseCount.toLocaleString('en-US')}
+                      </span>
+                      <span className="text-sm text-text-muted">
+                        {form.responseCount === 1 ? 'response' : 'responses'}
+                      </span>
+                    </p>
                   </div>
                 </li>
               )

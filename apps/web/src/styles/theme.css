@@ -23,6 +23,13 @@
   --danger: oklch(0.5 0.19 20);
   --danger-soft: oklch(0.95 0.03 20);
   --shadow-color: oklch(0.3 0.03 40);
+
+  /* Charts (validated with the dataviz palette checks: lightness band, colour-blind
+     separation, contrast against the card surface). NPS is diverging: red ↔ gray ↔ blue. */
+  --chart-bar: oklch(0.55 0.15 35);
+  --nps-detractor: #ec4647;
+  --nps-passive: #8a8a8a;
+  --nps-promoter: #257de0;
 }
 
 [data-theme='dark'] {
@@ -44,6 +51,13 @@
   --danger: oklch(0.76 0.13 20);
   --danger-soft: oklch(0.31 0.06 20);
   --shadow-color: oklch(0.05 0.01 40);
+
+  /* The light accent (L 0.72) sits above the dark chart band; one step darker for marks. */
+  --chart-bar: oklch(0.68 0.13 40);
+  --nps-detractor: #eb6263;
+  /* Below 3:1 on the dark card: every NPS column carries a visible count label. */
+  --nps-passive: #626262;
+  --nps-promoter: #338ced;
 }
 
 @theme inline {

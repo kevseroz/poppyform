@@ -14,6 +14,7 @@ import { currentUserId, requireAuth } from '../auth/requireAuth'
 import { prisma } from '../db'
 import { Prisma } from '../generated/prisma/client'
 import { HttpError, parseBody } from '../http'
+import { resultsRouter } from './results'
 import { newSlug } from './slug'
 
 const summarySelect = {
@@ -24,14 +25,17 @@ const summarySelect = {
   draftRevision: true,
   publishedRevision: true,
   createdAt: true,
+  // Finished responses only; started-but-unfinished ones count in the completion rate.
+  _count: { select: { responses: { where: { completedAt: { not: null } } } } },
   updatedAt: true,
 } satisfies Prisma.FormSelect
 
 type FormRow = Prisma.FormGetPayload<{ select: typeof summarySelect }>
 
-function toSummary(form: FormRow): FormSummary {
+function toSummary({ _count, ...form }: FormRow): FormSummary {
   return {
     ...form,
+    responseCount: _count.responses,
     createdAt: form.createdAt.toISOString(),
     updatedAt: form.updatedAt.toISOString(),
   }
@@ -75,6 +79,7 @@ export const formsRouter = Router()
 // Every forms route needs a logged-in user, and every query is limited to their forms.
 // Someone else's form gets the same 404 as a form that doesn't exist, so ids can't be probed.
 formsRouter.use(requireAuth)
+formsRouter.use('/:id', resultsRouter)
 
 formsRouter.get('/', async (req, res) => {
   const forms = await prisma.form.findMany({

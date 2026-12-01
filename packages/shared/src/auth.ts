@@ -33,5 +33,7 @@ export const userSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   email: z.string(),
+  /** Set for "Try the demo" accounts: when the account and its forms are deleted. */
+  demoExpiresAt: z.iso.datetime().nullable(),
 })
 export type User = z.infer<typeof userSchema>

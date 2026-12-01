@@ -1,0 +1,31 @@
+# Deletes "Try the demo" accounts older than 24 hours, every night at 03:00 UTC.
+# Needs one repository secret: DATABASE_URL (Neon's pooled connection string).
+name: Demo cleanup
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch: # run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Delete expired demo accounts
+        run: |
+          # The API's env check wants a JWT secret; the cleanup never signs anything,
+          # so a throwaway random one is enough.
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          npm run demo:cleanup -w apps/api
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}

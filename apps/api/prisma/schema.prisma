@@ -17,13 +17,17 @@ enum FormStatus {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
+  id            String    @id @default(uuid()) @db.Uuid
   /// Stored lowercase, so "Ada@Mail.com" and "ada@mail.com" are one account.
-  email        String   @unique
-  name         String
-  passwordHash String
-  createdAt    DateTime @default(now())
-  forms        Form[]
+  email         String    @unique
+  name          String
+  passwordHash  String
+  /// Set only for "Try the demo" accounts: the nightly cleanup deletes them after this time.
+  demoExpiresAt DateTime?
+  createdAt     DateTime  @default(now())
+  forms         Form[]
+
+  @@index([demoExpiresAt])
 }
 
 model Form {

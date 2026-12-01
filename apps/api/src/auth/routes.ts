@@ -2,13 +2,21 @@ import { Router, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { loginSchema, registerSchema, type User } from '@formbloom/shared'
 import { prisma } from '../db'
+import { createDemoAccount, deleteExpiredDemos } from '../demo/seed'
 import { Prisma } from '../generated/prisma/client'
 import { HttpError, parseBody } from '../http'
 import { checkPassword, DUMMY_HASH, hashPassword } from './password'
 import { currentUserId, requireAuth } from './requireAuth'
 import { endSession, startSession } from './session'
 
-const userSelect = { id: true, name: true, email: true } satisfies Prisma.UserSelect
+const userSelect = {
+  id: true,
+  name: true,
+  email: true,
+  demoExpiresAt: true,
+} satisfies Prisma.UserSelect
+
+type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>
 
 /** 10 tries per 15 minutes per IP. Successful logins don't count, so typos don't lock you out. */
 const limiter = (skipSuccessfulRequests: boolean) =>
@@ -23,7 +31,14 @@ const limiter = (skipSuccessfulRequests: boolean) =>
     },
   })
 
-function sendUser(res: Response, user: User, status = 200) {
+/** Picks fields one by one, so a full database row (with passwordHash) can't leak out. */
+function sendUser(res: Response, row: UserRow, status = 200) {
+  const user: User = {
+    id: row.id,
+    name: row.name,
+    email: row.email,
+    demoExpiresAt: row.demoExpiresAt?.toISOString() ?? null,
+  }
   res.status(status).json(user)
 }
 
@@ -31,7 +46,7 @@ export const authRouter = Router()
 
 authRouter.post('/register', limiter(false), async (req, res) => {
   const input = parseBody(registerSchema, req.body)
-  let user: User
+  let user: UserRow
   try {
     user = await prisma.user.create({
       data: {
@@ -60,7 +75,27 @@ authRouter.post('/login', limiter(true), async (req, res) => {
   const ok = await checkPassword(input.password, user?.passwordHash ?? DUMMY_HASH)
   if (!user || !ok) throw new HttpError(401, 'Email or password is wrong.')
   startSession(res, user.id)
-  sendUser(res, { id: user.id, name: user.name, email: user.email })
+  sendUser(res, user)
+})
+
+/** "Try the demo": 5 per hour per IP, since each one writes a few hundred rows. */
+const demoLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).json({ error: 'Too many demo accounts from your network. Try again later.' })
+  },
+})
+
+/** A private demo account with sample forms and responses, logged in straight away. */
+authRouter.post('/demo', demoLimiter, async (_req, res) => {
+  // The nightly job is the real cleanup; this keeps the table tidy if it ever misses a night.
+  deleteExpiredDemos().catch((err) => console.error('Demo cleanup failed:', err))
+  const user = await createDemoAccount()
+  startSession(res, user.id, user.demoExpiresAt!.getTime() - Date.now())
+  sendUser(res, user, 201)
 })
 
 authRouter.post('/logout', (_req, res) => {

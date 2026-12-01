@@ -35,6 +35,8 @@ function useSessionStart<TInput>(path: string) {
 
 export const useLogin = () => useSessionStart<LoginInput>('/auth/login')
 export const useRegister = () => useSessionStart<RegisterInput>('/auth/register')
+/** A private demo account with sample forms, deleted after 24 hours. */
+export const useDemo = () => useSessionStart<void>('/auth/demo')
 
 export function useLogout() {
   const qc = useQueryClient()

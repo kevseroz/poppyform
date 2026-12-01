@@ -12,13 +12,14 @@ const cookieOptions: CookieOptions = {
   path: '/',
 }
 
-export function startSession(res: Response, userId: string) {
+/** maxAgeMs: shorter for demo accounts, so the session ends when the demo does. */
+export function startSession(res: Response, userId: string, maxAgeMs = MAX_AGE_MS) {
   const token = jwt.sign({}, env.JWT_SECRET, {
     subject: userId,
-    expiresIn: MAX_AGE_MS / 1000,
+    expiresIn: Math.floor(maxAgeMs / 1000),
     algorithm: 'HS256',
   })
-  res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: MAX_AGE_MS })
+  res.cookie(SESSION_COOKIE, token, { ...cookieOptions, maxAge: maxAgeMs })
 }
 
 export function endSession(res: Response) {

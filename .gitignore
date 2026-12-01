@@ -7,3 +7,7 @@ dist
 *.log
 .neon
 apps/api/src/generated
+
+# Cypress output
+cypress/screenshots
+cypress/videos

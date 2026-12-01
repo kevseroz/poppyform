@@ -54,10 +54,11 @@ The web app runs on http://localhost:5173 and the API on http://localhost:4000. 
 
 ## Scripts
 
-| Command             | What it does               |
-| ------------------- | -------------------------- |
-| `npm run dev`       | Start API and web together |
-| `npm run build`     | Build the web app          |
-| `npm run typecheck` | Type-check every workspace |
-| `npm run lint`      | Lint with oxlint           |
-| `npm run format`    | Format with Prettier       |
+| Command             | What it does                                     |
+| ------------------- | ------------------------------------------------ |
+| `npm run dev`       | Start API and web together                       |
+| `npm run build`     | Build the web app                                |
+| `npm run typecheck` | Type-check every workspace                       |
+| `npm test`          | Run the unit tests (logic engine, answer checks) |
+| `npm run lint`      | Lint with oxlint                                 |
+| `npm run format`    | Format with Prettier                             |

@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import type { FormStatus, FormSummary } from '@formbloom/shared'
+import { defaultTheme, type FormStatus, type FormSummary } from '@formbloom/shared'
 import { AppHeader } from '@/components/AppHeader'
 import { LogoMark } from '@/components/Logo'
 import { Badge } from '@/components/ui/Badge'
@@ -14,6 +14,7 @@ import {
   useForms,
   useUpdateForm,
 } from '@/features/forms/queries'
+import { themeStyle } from '@/features/form-view/themeStyle'
 import { cn } from '@/lib/cn'
 import { timeAgo } from '@/lib/time'
 
@@ -260,13 +261,15 @@ export function FormsPage() {
                     busy && 'opacity-60',
                   )}
                 >
+                  {/* A tiny picture of the form in its own theme. */}
                   <div
                     aria-hidden
-                    className="flex h-24 flex-col justify-center gap-2 rounded-2xl bg-[color-mix(in_oklch,var(--accent)_16%,var(--surface))] px-5"
+                    style={themeStyle(form.theme ?? defaultTheme())}
+                    className="flex h-24 flex-col justify-center gap-2 rounded-2xl px-5 shadow-[inset_0_0_0_1px_oklch(0_0_0/0.06)]"
                   >
-                    <span className="h-2 w-3/5 rounded-full bg-accent" />
-                    <span className="h-2 w-2/5 rounded-full bg-accent/40" />
-                    <span className="mt-1 h-5 w-16 rounded-full bg-accent/85" />
+                    <span className="h-2 w-3/5 rounded-full bg-(--f-text)/80" />
+                    <span className="h-2 w-2/5 rounded-full bg-(--f-muted)/50" />
+                    <span className="mt-1 h-5 w-16 rounded-(--f-radius-sm) bg-(--f-accent)" />
                   </div>
                   <div className="flex flex-1 flex-col gap-4 px-3 pt-4 pb-3">
                     <div className="flex items-start gap-2">

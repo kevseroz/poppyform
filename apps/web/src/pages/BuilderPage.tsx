@@ -154,11 +154,14 @@ function Builder({ form }: { form: FormDetail }) {
         <Link to="/forms" className={backLink}>
           ← Forms
         </Link>
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        {/* On a phone the title gets its own row under the actions, so it is never squeezed. */}
+        <div className="order-last flex min-w-0 basis-full items-center gap-2 sm:order-none sm:flex-1 sm:basis-0">
           <TitleEditor form={form} onError={setTitleError} />
           <Badge tone={badge.tone}>{badge.label}</Badge>
         </div>
-        <SaveIndicator status={status} titleError={titleError} />
+        <span className="ml-auto sm:ml-0">
+          <SaveIndicator status={status} titleError={titleError} />
+        </span>
         <div className="flex items-center">
           <button
             type="button"
@@ -180,7 +183,9 @@ function Builder({ form }: { form: FormDetail }) {
           >
             ↷
           </button>
-          <ThemeToggle />
+          <span className="hidden sm:contents">
+            <ThemeToggle />
+          </span>
         </div>
         <Button
           size="sm"
@@ -195,7 +200,7 @@ function Builder({ form }: { form: FormDetail }) {
 
       <nav
         aria-label="Builder sections"
-        className="flex gap-1 border-b border-border bg-surface px-3 py-1.5"
+        className="flex gap-1 overflow-x-auto border-b border-border bg-surface px-3 py-1.5"
       >
         {(['questions', 'logic', 'design', 'share', 'responses'] as const).map((t) => (
           <button
@@ -204,7 +209,7 @@ function Builder({ form }: { form: FormDetail }) {
             aria-current={tab === t ? 'page' : undefined}
             onClick={() => setTab(t)}
             className={cn(
-              'h-8 rounded-full px-3.5 text-sm font-medium capitalize transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring',
+              'h-8 shrink-0 rounded-full px-3 text-sm font-medium capitalize transition-colors sm:px-3.5 duration-150 focus-visible:outline-2 focus-visible:outline-ring',
               tab === t ? 'bg-text text-bg' : 'text-text-muted hover:text-text',
             )}
           >

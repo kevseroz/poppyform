@@ -2,10 +2,12 @@ import { Router } from 'express'
 import { z } from 'zod'
 import {
   createFormSchema,
+  defaultTheme,
   draftContentSchema,
   emptyDraftContent,
   FORM_TITLE_MAX,
   publishProblems,
+  themeSchema,
   updateFormSchema,
   type FormDetail,
   type FormSummary,
@@ -82,12 +84,20 @@ formsRouter.use(requireAuth)
 formsRouter.use('/:id', resultsRouter)
 
 formsRouter.get('/', async (req, res) => {
-  const forms = await prisma.form.findMany({
-    where: { ownerId: currentUserId(req) },
-    select: summarySelect,
-    orderBy: { updatedAt: 'desc' },
-  })
-  res.json(forms.map(toSummary))
+  const ownerId = currentUserId(req)
+  const [forms, themes] = await Promise.all([
+    prisma.form.findMany({
+      where: { ownerId },
+      select: summarySelect,
+      orderBy: { updatedAt: 'desc' },
+    }),
+    // Only the theme, not the whole draft: a form with 100 questions shouldn't make the
+    // dashboard download all of them to colour one card.
+    prisma.$queryRaw<{ id: string; theme: unknown }[]>`
+      SELECT id, "draftContent"->'theme' AS theme FROM "Form" WHERE "ownerId" = ${ownerId}::uuid`,
+  ])
+  const themeOf = new Map(themes.map((t) => [t.id, themeSchema.safeParse(t.theme).data]))
+  res.json(forms.map((f) => ({ ...toSummary(f), theme: themeOf.get(f.id) ?? defaultTheme() })))
 })
 
 formsRouter.post('/', async (req, res) => {

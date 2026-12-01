@@ -45,7 +45,7 @@ function ColorField({
       <div className="flex gap-2">
         <input
           type="color"
-          aria-label={`Pick the ${label.toLowerCase()} colour`}
+          aria-label={`Pick the ${label.toLowerCase()} color`}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-border bg-surface p-1 focus-visible:outline-2 focus-visible:outline-ring [&::-moz-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-none [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0"
@@ -156,7 +156,7 @@ export function DesignPanel() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className={sectionTitle}>Colours</h2>
+        <h2 className={sectionTitle}>Colors</h2>
         <ColorField
           label="Background"
           value={theme.colors.background}

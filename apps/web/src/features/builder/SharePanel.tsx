@@ -3,6 +3,7 @@ import type { FormDetail } from '@formbloom/shared'
 import { Button } from '@/components/ui/Button'
 import { useUnpublishForm } from '@/features/forms/queries'
 import { timeAgo } from '@/lib/time'
+import { QrCode } from './QrCode'
 
 export function publicUrl(slug: string) {
   return `${window.location.origin}/f/${slug}`
@@ -68,6 +69,13 @@ export function SharePanel({
           </p>
         )}
       </div>
+
+      {live && (
+        <section className="flex flex-col gap-3">
+          <h3 className="text-sm font-medium">QR code</h3>
+          <QrCode url={url} fileName={`formbloom-${form.slug}`} />
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2 border-t border-border pt-6">
         {live ? (

@@ -9,6 +9,7 @@ import { FormsPage } from '@/pages/FormsPage'
 import { Home } from '@/pages/Home'
 import { LoginPage } from '@/pages/LoginPage'
 import { NotFound } from '@/pages/NotFound'
+import { RouteError } from '@/pages/RouteError'
 import { SignupPage } from '@/pages/SignupPage'
 import './index.css'
 
@@ -31,35 +32,45 @@ const queryClient: QueryClient = new QueryClient({
 })
 
 const router = createBrowserRouter([
-  { path: '/', element: <Home /> },
   {
-    path: '/design',
-    lazy: async () => ({ Component: (await import('@/pages/DesignSystem')).DesignSystem }),
-  },
-  {
-    element: <GuestOnly />,
+    // One friendly error screen for any page that crashes or fails to load.
+    errorElement: <RouteError />,
     children: [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/signup', element: <SignupPage /> },
-    ],
-  },
-  {
-    element: <RequireAuth />,
-    children: [
-      { path: '/forms', element: <FormsPage /> },
+      { path: '/', element: <Home /> },
       {
-        path: '/forms/:id',
-        // The builder brings drag-and-drop and the editor store; load it only when opened.
-        lazy: async () => ({ Component: (await import('@/pages/BuilderPage')).BuilderPage }),
+        path: '/case-study',
+        lazy: async () => ({ Component: (await import('@/pages/CaseStudy')).CaseStudy }),
       },
+      {
+        path: '/design',
+        lazy: async () => ({ Component: (await import('@/pages/DesignSystem')).DesignSystem }),
+      },
+      {
+        element: <GuestOnly />,
+        children: [
+          { path: '/login', element: <LoginPage /> },
+          { path: '/signup', element: <SignupPage /> },
+        ],
+      },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: '/forms', element: <FormsPage /> },
+          {
+            path: '/forms/:id',
+            // The builder brings drag-and-drop and the editor store; load it only when opened.
+            lazy: async () => ({ Component: (await import('@/pages/BuilderPage')).BuilderPage }),
+          },
+        ],
+      },
+      {
+        // Public: people filling in a form don't need an account.
+        path: '/f/:slug',
+        lazy: async () => ({ Component: (await import('@/pages/FillPage')).FillPage }),
+      },
+      { path: '*', element: <NotFound /> },
     ],
   },
-  {
-    // Public: people filling in a form don't need an account.
-    path: '/f/:slug',
-    lazy: async () => ({ Component: (await import('@/pages/FillPage')).FillPage }),
-  },
-  { path: '*', element: <NotFound /> },
 ])
 
 createRoot(document.getElementById('root')!).render(

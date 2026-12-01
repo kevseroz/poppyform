@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { draftContentSchema } from './content'
+import { themeSchema } from './theme'
 
 export const formStatusSchema = z.enum(['draft', 'published', 'archived'])
 export type FormStatus = z.infer<typeof formStatusSchema>
@@ -26,6 +27,8 @@ export const formSummarySchema = z.object({
   responseCount: z.number().int(),
   createdAt: z.iso.datetime(),
   updatedAt: z.iso.datetime(),
+  /** The draft's theme, for the dashboard card. Only the forms list includes it. */
+  theme: themeSchema.optional(),
 })
 export type FormSummary = z.infer<typeof formSummarySchema>
 

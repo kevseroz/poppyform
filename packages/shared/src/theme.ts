@@ -9,7 +9,7 @@ import { contrast, mix } from './color'
  * error colour) is derived from them by deriveColors(), so a form can't end up half-themed.
  */
 
-const hex = z.string().regex(/^#[0-9a-f]{6}$/, 'Use a colour like #1a2b3c.')
+const hex = z.string().regex(/^#[0-9a-f]{6}$/, 'Use a color like #1a2b3c.')
 
 export const FONTS = ['figtree', 'bricolage', 'fraunces', 'nunito', 'jetbrains'] as const
 export const RADII = ['sharp', 'soft', 'round'] as const
@@ -166,10 +166,10 @@ export function themeProblems(theme: Theme): string[] {
     problems.push('The text is hard to read on this background. Make one lighter or darker.')
   }
   if (contrast(accent, background) < 3) {
-    problems.push('The accent colour is hard to see on this background.')
+    problems.push('The accent color is hard to see on this background.')
   }
   if (contrast(accent, c.accentText) < 4.5) {
-    problems.push('Button text is hard to read on the accent colour.')
+    problems.push('Button text is hard to read on the accent color.')
   }
   return problems
 }

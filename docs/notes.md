@@ -265,3 +265,41 @@ What each stage built, why it was built that way, and what else could have been 
 - **Materialized views** refreshed on a schedule: fast, but slightly stale numbers.
 - **Full-text search** (`tsvector`) instead of `ILIKE`: faster and smarter for large text, but overkill for one form's answers.
 - **Generating the CSV in the browser** from the API data: no extra endpoint, but the browser would have to download every response first.
+
+## Aşama 7: Themes
+
+**What we did**
+
+- **Theme shape** (`packages/shared/src/theme.ts`), validated by Zod:
+  ```json
+  {
+    "colors": { "background": "#fcf6ee", "text": "#2a1e1a", "accent": "#b8492e" },
+    "font": "figtree",
+    "radius": "soft",
+    "backgroundStyle": "plain"
+  }
+  ```
+  Font, corners and background are **enums**, not free text, so nobody can save a font we don't serve or inject CSS through a theme value. Colours must match `#rrggbb`.
+- **Stored inside `draftContent`**, next to questions, rules and screens. With `themeSchema.default(...)`, drafts and versions saved before themes existed are read as the Bloom theme, so there was no data migration.
+- **Dropped the unused `Form.theme` column** (a migration). Every row held the default `{}`, which I checked before dropping it.
+- **Three colours in, seven out:** `deriveColors()` works out muted text, lines, button text and the error colour from the owner's three colours:
+  - **Muted text** is mixed from text and background in **OKLab** (a colour space where equal steps look equal), starting soft and stepping toward the text colour until it reaches **4.5:1 contrast** (WCAG AA).
+  - **Button text** is whichever of the theme's own colours (or white/black) reads best on the accent.
+  - **Readability warnings** (text vs. background, accent vs. background, button text) show in the Design tab. They warn but don't block publishing.
+- **CSS variables:** `<FormTheme>` turns a theme into `--f-bg`, `--f-text`, `--f-accent`, `--f-radius`… on one wrapper. The question components only use those variables, so the fill page and the builder preview restyle without any component knowing about themes. Dark themes also set `color-scheme: dark`, so native date pickers and dropdowns turn dark too.
+- **Fonts:** self-hosted with Fontsource (no Google Fonts request, so no visitor IPs go to a third party). The 3 extra fonts are lazy `import()`s, so each is its own small chunk downloaded only when a form uses it.
+- **6 presets**, authored in OKLCH and converted to hex. A test checks that every preset passes the contrast rules.
+- **Design tab:** preset cards, three colour fields (picker plus hex box), font list drawn in each font, corners and background toggles, and a live preview. Colour dragging is one undo step (the store's 1-second grouping).
+
+**Why**
+
+- **In the draft, not its own column:** the theme gets autosave, undo/redo, the 409 conflict check and versioning for free. A published form only changes look when the owner clicks Publish, like question edits.
+- **Derived shades instead of 7 colour pickers:** fewer choices for the owner, and the derived shades are guaranteed readable. Seven free colours make it easy to build an unreadable form.
+- **CSS variables instead of a theme object passed through props:** one place sets them and every nested element can use them; changing a theme doesn't re-render the question components through props.
+
+**Alternatives**
+
+- **A separate theme column and endpoint:** theme changes go live instantly, but that means a second save path and its own conflict handling, and the public form could change look mid-response.
+- **Free CSS / custom font URLs:** most flexible, but a security risk (CSS injection, tracking pixels in `url()`), and slow for respondents.
+- **Background image upload:** left out, because it needs file storage (S3/R2) and image resizing.
+- **Storing OKLCH instead of hex:** nicer for maths, but the browser colour picker speaks hex, and the conversion is cheap.

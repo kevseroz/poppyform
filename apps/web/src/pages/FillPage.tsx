@@ -14,9 +14,9 @@ import {
   type PublicForm,
   type Question,
 } from '@formbloom/shared'
+import { FormTheme } from '@/features/form-view/FormTheme'
 import {
   displayOptions,
-  FormTheme,
   OTHER,
   QuestionView,
   ThankYouView,
@@ -139,7 +139,7 @@ function MadeWith({ className }: { className?: string }) {
   return (
     <Link
       to="/"
-      className={`inline-block rounded-lg bg-(--f-text)/6 px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent) ${className ?? ''}`}
+      className={`inline-block rounded-(--f-radius-sm) bg-(--f-text)/6 px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent) ${className ?? ''}`}
     >
       Made with Formbloom
     </Link>
@@ -392,7 +392,7 @@ function Fill({ form }: { form: PublicForm }) {
   const offset = reduceMotion ? 0 : 28
 
   return (
-    <FormTheme className="flex min-h-dvh flex-col">
+    <FormTheme theme={form.content.theme} className="flex min-h-dvh flex-col">
       {/* The real progress element is for screen readers; the bar below is what people see. */}
       <progress
         className="sr-only"
@@ -410,7 +410,7 @@ function Fill({ form }: { form: PublicForm }) {
       {banner && (
         <div
           role="alert"
-          className="fixed inset-x-4 top-4 z-20 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-2xl bg-(--f-text) px-4 py-3 text-sm text-(--f-bg) shadow-lg"
+          className="fixed inset-x-4 top-4 z-20 mx-auto flex max-w-lg items-center justify-between gap-3 rounded-(--f-radius) bg-(--f-text) px-4 py-3 text-sm text-(--f-bg) shadow-lg"
         >
           {banner}
           <button
@@ -469,7 +469,7 @@ function Fill({ form }: { form: PublicForm }) {
       {step >= 0 && step < total && (
         <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2">
           <MadeWith className="hidden sm:inline-block" />
-          <div className="flex overflow-hidden rounded-lg bg-(--f-accent) text-(--f-accent-fg)">
+          <div className="flex overflow-hidden rounded-(--f-radius-sm) bg-(--f-accent) text-(--f-accent-fg)">
             <button
               type="button"
               aria-label="Previous question"

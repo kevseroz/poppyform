@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import type {
   AnswerValue,
   MultipleChoiceAnswer,
@@ -9,29 +9,6 @@ import type {
   SingleChoiceAnswer,
 } from '@formbloom/shared'
 import { cn } from '@/lib/cn'
-
-/**
- * How a form looks to the people filling it in, used by the public fill page and by the
- * builder's preview. Colours come from --f-* variables so the Theme tab (Aşama 7) can change
- * them per form.
- */
-export const defaultFormTheme = {
-  '--f-bg': 'oklch(0.975 0.012 75)',
-  '--f-text': 'oklch(0.25 0.02 40)',
-  '--f-muted': 'oklch(0.49 0.022 45)',
-  '--f-accent': 'oklch(0.55 0.15 35)',
-  '--f-accent-fg': 'oklch(0.99 0.005 75)',
-  '--f-line': 'oklch(0.86 0.02 65)',
-  '--f-danger': 'oklch(0.5 0.19 20)',
-} as CSSProperties
-
-export function FormTheme({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <div style={defaultFormTheme} className={cn('bg-(--f-bg) text-(--f-text)', className)}>
-      {children}
-    </div>
-  )
-}
 
 /** advance: the person picked by clicking or by letter key, so the form may move on. */
 export type AnswerChange = (value: AnswerValue | undefined, opts?: { advance?: boolean }) => void
@@ -55,7 +32,7 @@ export function displayOptions(q: Question, order?: string[]): Option[] {
  * readers, arrow keys between radios and form semantics all come from the browser.
  */
 const choiceBase =
-  'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left transition-colors duration-150 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--f-accent)'
+  'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-(--f-radius) px-3 text-left transition-colors duration-150 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--f-accent)'
 const choiceIdle =
   'bg-(--f-accent)/8 shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--f-accent)_35%,transparent)] hover:bg-(--f-accent)/14'
 const choiceOn = 'bg-(--f-accent)/18 shadow-[inset_0_0_0_2px_var(--f-accent)]'
@@ -110,7 +87,7 @@ function Choice({
       <span
         aria-hidden
         className={cn(
-          'grid size-6 shrink-0 place-items-center rounded-md text-xs font-bold',
+          'grid size-6 shrink-0 place-items-center rounded-(--f-radius-sm) text-xs font-bold',
           checked
             ? 'bg-(--f-accent) text-(--f-accent-fg)'
             : 'shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--f-accent)_50%,transparent)]',
@@ -291,7 +268,7 @@ function Rating({
             <label
               key={n}
               onPointerDown={pointer.onPointerDown}
-              className="grid size-12 cursor-pointer place-items-center rounded-xl text-3xl leading-none text-(--f-accent) has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-(--f-accent)"
+              className="grid size-12 cursor-pointer place-items-center rounded-(--f-radius) text-3xl leading-none text-(--f-accent) has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-(--f-accent)"
             >
               <input
                 type="radio"
@@ -319,7 +296,7 @@ function Rating({
             key={n}
             onPointerDown={pointer.onPointerDown}
             className={cn(
-              'grid h-11 cursor-pointer place-items-center rounded-lg text-sm font-semibold tabular-nums has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--f-accent)',
+              'grid h-11 cursor-pointer place-items-center rounded-(--f-radius-sm) text-sm font-semibold tabular-nums has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--f-accent)',
               value === n ? 'bg-(--f-accent) text-(--f-accent-fg)' : choiceIdle,
             )}
           >
@@ -582,7 +559,7 @@ export function QuestionView({
           type="button"
           onClick={onNext}
           disabled={pending}
-          className="flex h-12 min-w-24 items-center justify-center gap-2 rounded-xl bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[opacity,scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent) disabled:opacity-60"
+          className="flex h-12 min-w-24 items-center justify-center gap-2 rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[opacity,scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent) disabled:opacity-60"
         >
           {pending && (
             <span
@@ -634,7 +611,7 @@ export function WelcomeView({
       <button
         type="button"
         onClick={onStart}
-        className="mt-8 flex h-12 items-center rounded-xl bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent)"
+        className="mt-8 flex h-12 items-center rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent)"
       >
         {screen.buttonLabel || 'Start'}
       </button>

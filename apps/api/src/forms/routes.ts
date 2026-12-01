@@ -175,7 +175,6 @@ formsRouter.post('/:id/duplicate', async (req, res) => {
   // The copy is always a fresh draft with its own link, even if the original is published.
   const form = await createWithSlug({
     title: `Copy of ${source.title}`.slice(0, FORM_TITLE_MAX),
-    theme: source.theme as Prisma.InputJsonValue,
     draftContent: source.draftContent as Prisma.InputJsonValue,
     ownerId,
   })

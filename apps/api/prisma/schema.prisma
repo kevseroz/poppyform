@@ -34,7 +34,6 @@ model Form {
   /// Public link code (formbloom.app/f/<slug>). Random, so renaming never breaks a shared link.
   slug               String        @unique
   status             FormStatus    @default(draft)
-  theme              Json          @default("{}")
   /// Questions and logic rules, validated by the Zod schemas in packages/shared.
   draftContent       Json          @default("{\"questions\":[],\"rules\":[],\"screens\":{\"welcome\":{\"enabled\":false,\"title\":\"\",\"description\":\"\",\"buttonLabel\":\"Start\"},\"thankYou\":{\"title\":\"Thanks for your answers!\",\"description\":\"\"}}}")
   /// Goes up by one on every draft save; a save based on an older revision gets 409.

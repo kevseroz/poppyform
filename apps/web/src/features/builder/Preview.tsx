@@ -1,26 +1,44 @@
 import { useState } from 'react'
-import {
-  FormTheme,
-  PreviewQuestion,
-  ThankYouView,
-  WelcomeView,
-} from '@/features/form-view/QuestionView'
+import type { Question } from '@formbloom/shared'
+import { FormTheme } from '@/features/form-view/FormTheme'
+import { PreviewQuestion, ThankYouView, WelcomeView } from '@/features/form-view/QuestionView'
 import { cn } from '@/lib/cn'
 import { useBuilder } from './store'
 import { TypePicker } from './TypePicker'
 
 type Device = 'desktop' | 'phone'
 
-export function Preview() {
+/** Shown on the Design tab while a form has no questions, so there is something to style. */
+const sampleQuestion: Question = {
+  id: 'q_sample',
+  type: 'single_choice',
+  title: 'How did you hear about us?',
+  description: 'This is a sample question. Your own questions will look like this.',
+  required: true,
+  options: [
+    { id: 'o_sample1', label: 'From a friend' },
+    { id: 'o_sample2', label: 'Social media' },
+    { id: 'o_sample3', label: 'A search engine' },
+  ],
+  allowOther: false,
+  shuffle: false,
+}
+
+/** design: used on the Design tab, where it always shows a question to style. */
+export function Preview({ design = false }: { design?: boolean }) {
   const [device, setDevice] = useState<Device>('desktop')
   const draft = useBuilder((s) => s.draft)
-  const selected = useBuilder((s) => s.selected)
+  const rawSelected = useBuilder((s) => s.selected)
   const addQuestion = useBuilder((s) => s.addQuestion)
-  const index = draft.questions.findIndex((q) => q.id === selected)
-  const question = draft.questions[index]
   const total = draft.questions.length
+  const selected =
+    design && total === 0 && rawSelected === null
+      ? 'sample'
+      : (rawSelected ?? draft.questions[0]?.id ?? null)
+  const index = draft.questions.findIndex((q) => q.id === selected)
+  const question = selected === 'sample' ? sampleQuestion : draft.questions[index]
 
-  if (total === 0 && selected !== 'welcome' && selected !== 'thankYou') {
+  if (total === 0 && !design && selected !== 'welcome' && selected !== 'thankYou') {
     return (
       <div className="grid h-full place-items-center p-6">
         <div className="w-full max-w-md text-center">
@@ -61,6 +79,7 @@ export function Preview() {
         </fieldset>
       </div>
       <FormTheme
+        theme={draft.theme}
         className={cn(
           'mx-auto flex min-h-[28rem] w-full flex-1 flex-col overflow-hidden rounded-3xl shadow-card',
           device === 'phone' && 'max-w-[24rem]',
@@ -90,7 +109,7 @@ export function Preview() {
           ) : selected === 'thankYou' ? (
             <ThankYouView screen={draft.screens.thankYou} />
           ) : question ? (
-            <PreviewQuestion question={question} number={index + 1} />
+            <PreviewQuestion question={question} number={Math.max(1, index + 1)} />
           ) : (
             <p className="text-center text-(--f-muted)">Select a question to preview it.</p>
           )}

@@ -50,7 +50,7 @@ function NumberField({
   )
 }
 
-function Segmented<T extends string>({
+export function Segmented<T extends string>({
   label,
   value,
   options,

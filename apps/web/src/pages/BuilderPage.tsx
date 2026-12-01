@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { FormDetail } from '@formbloom/shared'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/Badge'
+import { DesignPanel } from '@/features/builder/DesignPanel'
 import { LogicPanel } from '@/features/builder/LogicPanel'
 import { Preview } from '@/features/builder/Preview'
 import { QuestionList } from '@/features/builder/QuestionList'
@@ -107,7 +108,9 @@ function Builder({ form }: { form: FormDetail }) {
   const { status, saveNow } = useAutosave(form.id, form.draftRevision)
   const publish = usePublishForm()
   const select = useBuilder((s) => s.select)
-  const [tab, setTab] = useState<'questions' | 'logic' | 'share' | 'responses'>('questions')
+  const [tab, setTab] = useState<'questions' | 'logic' | 'design' | 'share' | 'responses'>(
+    'questions',
+  )
   const [problems, setProblems] = useState<{ id: string; message: string }[]>([])
   const canUndo = useBuilder((s) => s.past.length > 0)
   const canRedo = useBuilder((s) => s.future.length > 0)
@@ -194,7 +197,7 @@ function Builder({ form }: { form: FormDetail }) {
         aria-label="Builder sections"
         className="flex gap-1 border-b border-border bg-surface px-3 py-1.5"
       >
-        {(['questions', 'logic', 'share', 'responses'] as const).map((t) => (
+        {(['questions', 'logic', 'design', 'share', 'responses'] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -268,6 +271,21 @@ function Builder({ form }: { form: FormDetail }) {
       ) : tab === 'logic' ? (
         <div className="flex-1 overflow-y-auto bg-bg">
           <LogicPanel />
+        </div>
+      ) : tab === 'design' ? (
+        <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)]">
+          <aside
+            aria-label="Design"
+            className="order-2 border-t border-border bg-surface lg:order-none lg:overflow-y-auto lg:border-t-0 lg:border-r"
+          >
+            <DesignPanel />
+          </aside>
+          <section
+            aria-label="Preview"
+            className="min-h-[32rem] bg-surface-muted lg:overflow-y-auto"
+          >
+            <Preview design />
+          </section>
         </div>
       ) : (
         <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[18rem_minmax(0,1fr)_21rem]">

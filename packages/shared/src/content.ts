@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { defaultTheme, themeSchema } from './theme'
 
 /**
  * The shape of a form's questions, stored as JSON in Form.draftContent (and, from Aşama 4,
@@ -173,6 +174,8 @@ export const draftContentSchema = z
     /** Jump rules, checked in order after a question is answered. See logic.ts. */
     rules: z.array(ruleSchema).max(MAX_RULES),
     screens: screensSchema.default(defaultScreens),
+    /** Colours, font, corners and background. Forms saved before themes existed get Bloom. */
+    theme: themeSchema.default(defaultTheme),
   })
   .superRefine((c, ctx) => {
     const seen = new Set<string>()
@@ -189,6 +192,7 @@ export const emptyDraftContent = (): DraftContent => ({
   questions: [],
   rules: [],
   screens: structuredClone(defaultScreens),
+  theme: defaultTheme(),
 })
 
 export const QUESTION_TYPES: { type: QuestionType; label: string; hint: string }[] = [

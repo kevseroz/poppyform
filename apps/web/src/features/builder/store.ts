@@ -8,8 +8,11 @@ import {
   type QuestionType,
   type Rule,
   type Screens,
+  type Theme,
 } from '@formbloom/shared'
 import { cloneQuestion, newQuestion, newRule } from './factory'
+
+export type ThemePatch = Partial<Omit<Theme, 'colors'>> & { colors?: Partial<Theme['colors']> }
 
 /** A question id, or one of the two fixed screens. */
 export type Selection = string | 'welcome' | 'thankYou' | null
@@ -55,6 +58,8 @@ type BuilderState = {
     patch: Partial<Screens[K]>,
     group?: string,
   ) => void
+  updateTheme: (patch: ThemePatch, group?: string) => void
+  setTheme: (theme: Theme) => void
 }
 
 function stillExists(draft: DraftContent, selected: Selection): Selection {
@@ -246,6 +251,18 @@ export const builderStore = createStore<BuilderState>()((set, get) => {
         (d) => ({ ...d, screens: { ...d.screens, [screen]: { ...d.screens[screen], ...patch } } }),
         group ? `${screen}:${group}` : undefined,
       ),
+
+    // Dragging a colour picker fires many changes; the group makes them one undo step.
+    updateTheme: (patch, group) =>
+      change(
+        (d) => ({
+          ...d,
+          theme: { ...d.theme, ...patch, colors: { ...d.theme.colors, ...patch.colors } },
+        }),
+        group ? `theme:${group}` : undefined,
+      ),
+
+    setTheme: (theme) => change((d) => ({ ...d, theme: structuredClone(theme) })),
   }
 })
 

@@ -13,13 +13,17 @@
     "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "npm run test --workspaces --if-present"
+    "test": "npm run test --workspaces --if-present",
+    "test:e2e": "cypress run",
+    "screenshots": "cypress run --config-file cypress.config.ts --config '{\"specPattern\":\"cypress/docs/screenshots.cy.ts\",\"retries\":0}'"
   },
   "engines": {
-    "node": "22.x"
+    "node": ">=22"
   },
   "devDependencies": {
+    "@testing-library/cypress": "^10.1.3",
     "concurrently": "^10.0.7",
+    "cypress": "^16.4.0",
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "typescript": "^7.0.2"
@@ -27,5 +31,8 @@
   "dependencies": {
     "@neon/config": "^1.14.8",
     "@neon/env": "^2.1.11"
+  },
+  "overrides": {
+    "effect": "^3.22.5"
   }
 }

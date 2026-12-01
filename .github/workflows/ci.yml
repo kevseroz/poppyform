@@ -1,0 +1,28 @@
+# Typecheck, lint, unit tests and build on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: 0 # end-to-end tests run locally, against a real database
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build

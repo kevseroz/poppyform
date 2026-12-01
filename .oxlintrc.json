@@ -10,9 +10,14 @@
     "import/no-unassigned-import": [
       "warn",
       {
-        "allow": ["**/*.css"]
+        "allow": ["**/*.css", "@testing-library/cypress/add-commands"]
       }
     ]
   },
-  "ignorePatterns": ["**/dist/**", "**/node_modules/**", "apps/api/src/generated/**"]
+  "ignorePatterns": [
+    "cypress/screenshots/**",
+    "**/dist/**",
+    "**/node_modules/**",
+    "apps/api/src/generated/**"
+  ]
 }

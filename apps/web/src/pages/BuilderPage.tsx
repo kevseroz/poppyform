@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import type { FormDetail } from '@formbloom/shared'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/Badge'
+import { LogicPanel } from '@/features/builder/LogicPanel'
 import { Preview } from '@/features/builder/Preview'
 import { QuestionList } from '@/features/builder/QuestionList'
 import { SaveIndicator } from '@/features/builder/SaveIndicator'
@@ -103,7 +104,7 @@ function Builder({ form }: { form: FormDetail }) {
   const { status, saveNow } = useAutosave(form.id, form.draftRevision)
   const publish = usePublishForm()
   const select = useBuilder((s) => s.select)
-  const [tab, setTab] = useState<'questions' | 'share'>('questions')
+  const [tab, setTab] = useState<'questions' | 'logic' | 'share'>('questions')
   const [problems, setProblems] = useState<{ id: string; message: string }[]>([])
   const canUndo = useBuilder((s) => s.past.length > 0)
   const canRedo = useBuilder((s) => s.future.length > 0)
@@ -190,7 +191,7 @@ function Builder({ form }: { form: FormDetail }) {
         aria-label="Builder sections"
         className="flex gap-1 border-b border-border bg-surface px-3 py-1.5"
       >
-        {(['questions', 'share'] as const).map((t) => (
+        {(['questions', 'logic', 'share'] as const).map((t) => (
           <button
             key={t}
             type="button"
@@ -215,10 +216,12 @@ function Builder({ form }: { form: FormDetail }) {
           <ul className="flex flex-1 flex-col gap-1">
             {problems.map((p, i) => (
               <li key={i}>
-                {p.id.startsWith('q_') ? (
+                {p.id.startsWith('q_') || p.id.startsWith('r_') ? (
                   <button
                     type="button"
                     onClick={() => {
+                      // q_… is a question to fix; r_… is a logic rule.
+                      if (p.id.startsWith('r_')) return setTab('logic')
                       setTab('questions')
                       select(p.id)
                     }}
@@ -245,6 +248,10 @@ function Builder({ form }: { form: FormDetail }) {
       {tab === 'share' ? (
         <div className="flex-1 overflow-y-auto bg-bg">
           <SharePanel form={form} onPublish={doPublish} publishing={publish.isPending} />
+        </div>
+      ) : tab === 'logic' ? (
+        <div className="flex-1 overflow-y-auto bg-bg">
+          <LogicPanel />
         </div>
       ) : (
         <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[18rem_minmax(0,1fr)_21rem]">

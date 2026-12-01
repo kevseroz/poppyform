@@ -195,3 +195,35 @@ What each stage built, why it was built that way, and what else could have been 
 - **Save each answer as it's given** (server-side partial responses): drop-off per question becomes possible (a "later" item in the plan), at the cost of a request per question.
 - **CAPTCHA:** stronger against bots, but it adds friction for every real person. Honeypot + rate limit first; a CAPTCHA only if spam actually shows up.
 - **Long-lived HTTP caching of the public form** (with versioned URLs): faster, but `no-store` is the safe default while forms change often.
+
+## Aşama 5: Conditional logic
+
+**What we did**
+
+- **Rule format** (in the draft's `rules` array): `when { questionId, operator, value } → then { jumpTo }`, where `jumpTo` is a later question id or `"end"`. The operators depend on the question type: is/is not, includes, =/</>, contains, before/after, plus answered/skipped for every type.
+- **One engine in `packages/shared/logic.ts`**, used in two places:
+  - `nextIndex(content, i, answers)`: after question i, the first matching rule wins; with no match it's question i+1. The fill page uses it to move on.
+  - `pathFor(content, answers)`: the list of questions this person actually went through. The API uses it to require answers **only on the path**, and to drop answers to questions that were skipped. That happens when someone goes back and changes an answer that sends them down another branch.
+- **Rules only jump forward.** A loop needs a backward edge, so with forward-only jumps every path ends, by construction. There's no cycle detection to get wrong.
+- **Broken rules:** `ruleProblems()` finds rules whose question, option or target was deleted, whose question changed type, or that point backwards after a reorder.
+  - Drafts still save, so you can fix things later.
+  - `publishProblems()` includes them, so a broken rule can't go live.
+  - The engine skips broken rules instead of following them.
+- **Builder:** a Logic tab with one card per question: "If the answer [is] [Social media] go to [Question 4]". The menus only offer valid choices. Rules can be reordered (first match wins), and a question's own rules are deleted with it (undo brings both back).
+- **Fill page:**
+  - "Back" uses a history stack, so it retraces the person's actual path.
+  - The progress bar and question numbers follow the path.
+  - The button says "Submit" when the next step is the end.
+- **Tests:** Vitest, `npm test`. 47 tests: each operator, first-match-wins, jumps to the end, paths, broken references, required-only-on-path, dropping off-path answers, plus the answer validator.
+
+**Why**
+
+- **The same engine on both sides** means the browser and the server can never disagree about which questions were shown. If the server had its own copy of the rules, a person could get a "required" error for a question they never saw.
+- **Answers are checked against the path, not the whole form:** a skipped required question must not block a submit, and answers from an abandoned branch must not end up in the results.
+- **Broken rules are allowed in drafts but not in published forms:** editing shouldn't be blocked halfway (you delete a question, then fix its rules), but respondents must never meet a broken jump.
+
+**Alternatives**
+
+- **Backward jumps + cycle detection** (depth-first search for a back edge): more flexible ("loop until confirmed"), but every edit needs a graph check, and the form becomes hard to understand.
+- **"Show if" conditions on each question** instead of jumps: easy for simple cases, but many conditions spread over many questions are hard to see at a glance. One kind of rule, in one place, keeps it simple.
+- **AND/OR condition groups:** more powerful. Two rules (OR) or nested jumps cover most real forms for now.

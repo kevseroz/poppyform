@@ -4,6 +4,9 @@ import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from '
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import {
+  answersOnPath,
+  nextIndex,
+  pathFor,
   publicFormSchema,
   validateAnswer,
   type AnswerValue,
@@ -29,6 +32,8 @@ type Saved = {
   versionId: string
   answers: Answers
   step: Step
+  /** The steps visited before this one, so Back retraces the person's own path. */
+  history: Step[]
   responseId: string | null
   orders: Record<string, string[]>
 }
@@ -155,6 +160,7 @@ function Fill({ form }: { form: PublicForm }) {
   const [saved] = useState(() => loadSaved(form))
   const [answers, setAnswers] = useState<Answers>(saved?.answers ?? {})
   const [step, setStep] = useState<Step>(saved?.step ?? (screens.welcome.enabled ? -1 : 0))
+  const [history, setHistory] = useState<Step[]>(saved?.history ?? [])
   const [orders] = useState(() => saved?.orders ?? optionOrders(questions))
   const [direction, setDirection] = useState<1 | -1>(1)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -182,6 +188,7 @@ function Fill({ form }: { form: PublicForm }) {
         versionId: form.versionId,
         answers,
         step,
+        history,
         responseId: responseId.current,
         orders,
       }
@@ -189,7 +196,7 @@ function Fill({ form }: { form: PublicForm }) {
     } catch {
       // Private mode or full storage: filling still works, it just won't survive a refresh.
     }
-  }, [answers, step, orders, form, total])
+  }, [answers, step, history, orders, form, total])
 
   /** Tell the server someone started (once), so unfinished responses can be counted. */
   const ensureStarted = useCallback(() => {
@@ -217,6 +224,15 @@ function Fill({ form }: { form: PublicForm }) {
     setStep(next)
   }, [])
 
+  /** Move forward and remember where we came from. */
+  const forward = useCallback(
+    (to: Step) => {
+      setHistory((h) => [...h, step])
+      go(to, 1)
+    },
+    [go, step],
+  )
+
   const submit = useCallback(async () => {
     setSubmitting(true)
     setBanner(null)
@@ -228,7 +244,11 @@ function Fill({ form }: { form: PublicForm }) {
       }
       await api(`/public/forms/${form.slug}/responses/${id}/complete`, {
         method: 'POST',
-        body: { answers: answersRef.current, website: honeypot.current?.value || undefined },
+        body: {
+          // Only questions on this person's path; answers left from a branch they backed out of go.
+          answers: answersOnPath(form.content, answersRef.current),
+          website: honeypot.current?.value || undefined,
+        },
       })
       go(total, 1)
     } catch (err) {
@@ -245,10 +265,10 @@ function Fill({ form }: { form: PublicForm }) {
     } finally {
       setSubmitting(false)
     }
-  }, [ensureStarted, form.slug, go, questions, total])
+  }, [ensureStarted, form.content, form.slug, go, questions, total])
 
   const next = useCallback(() => {
-    if (step < 0) return go(0, 1)
+    if (step < 0) return forward(0)
     const q = questions[step]
     if (!q) return
     const error = validateAnswer(q, answersRef.current[q.id])
@@ -256,13 +276,17 @@ function Fill({ form }: { form: PublicForm }) {
       setErrors((e) => ({ ...e, [q.id]: error }))
       return
     }
-    if (step === total - 1) void submit()
-    else go(step + 1, 1)
-  }, [go, questions, step, submit, total])
+    // The logic rules decide where to go; with no matching rule it's the next question.
+    const to = nextIndex(form.content, step, answersRef.current)
+    if (to >= total) void submit()
+    else forward(to)
+  }, [form.content, forward, questions, step, submit, total])
 
   const back = () => {
-    if (step > 0) go(step - 1, -1)
-    else if (step === 0 && screens.welcome.enabled) go(-1, -1)
+    const previous = history.at(-1)
+    if (previous === undefined) return
+    setHistory((h) => h.slice(0, -1))
+    go(previous, -1)
   }
 
   const setAnswer =
@@ -359,7 +383,12 @@ function Fill({ form }: { form: PublicForm }) {
     })
   }, [])
 
-  const progress = step < 0 ? 0 : Math.min(step, total) / total
+  // Progress along this person's path (it changes as their answers change which questions apply).
+  const path = pathFor(form.content, answers)
+  const current = questions[step]
+  const position = current ? Math.max(0, path.indexOf(current.id)) : 0
+  const progress = step < 0 ? 0 : step >= total ? 1 : position / path.length
+  const isLast = step >= 0 && step < total && nextIndex(form.content, step, answers) >= total
   const offset = reduceMotion ? 0 : 28
 
   return (
@@ -368,8 +397,8 @@ function Fill({ form }: { form: PublicForm }) {
       <progress
         className="sr-only"
         aria-label="Progress"
-        max={total}
-        value={Math.max(0, Math.min(step, total))}
+        max={100}
+        value={Math.round(progress * 100)}
       />
       <div aria-hidden className="fixed inset-x-0 top-0 z-10 h-1 bg-(--f-line)">
         <div
@@ -416,19 +445,19 @@ function Fill({ form }: { form: PublicForm }) {
               className={`mx-auto flex w-full max-w-2xl flex-col outline-none ${step >= total ? 'items-center' : ''}`}
             >
               {step < 0 ? (
-                <WelcomeView screen={screens.welcome} onStart={() => go(0, 1)} />
+                <WelcomeView screen={screens.welcome} onStart={() => forward(0)} />
               ) : step >= total ? (
                 <ThankYouView screen={screens.thankYou} footer={<MadeWith className="mt-10" />} />
               ) : (
                 <QuestionView
                   question={questions[step]!}
-                  number={step + 1}
+                  number={position + 1}
                   value={answers[questions[step]!.id] as AnswerValue | undefined}
                   onChange={setAnswer(questions[step]!)}
                   error={errors[questions[step]!.id] || null}
                   order={orders[questions[step]!.id]}
                   onNext={next}
-                  nextLabel={step === total - 1 ? 'Submit' : 'OK'}
+                  nextLabel={isLast ? 'Submit' : 'OK'}
                   pending={submitting}
                 />
               )}
@@ -444,7 +473,7 @@ function Fill({ form }: { form: PublicForm }) {
             <button
               type="button"
               aria-label="Previous question"
-              disabled={step === 0 && !screens.welcome.enabled}
+              disabled={history.length === 0}
               onClick={back}
               className="grid size-10 place-items-center disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
             >

@@ -6,9 +6,10 @@ import {
   type DraftContent,
   type Question,
   type QuestionType,
+  type Rule,
   type Screens,
 } from '@formbloom/shared'
-import { cloneQuestion, newQuestion } from './factory'
+import { cloneQuestion, newQuestion, newRule } from './factory'
 
 /** A question id, or one of the two fixed screens. */
 export type Selection = string | 'welcome' | 'thankYou' | null
@@ -40,6 +41,15 @@ type BuilderState = {
   duplicateQuestion: (id: string) => void
   removeQuestion: (id: string) => void
   moveQuestion: (from: number, to: number) => void
+  addRule: (questionId: string) => void
+  updateRule: (
+    id: string,
+    when: Partial<Rule['when']>,
+    then?: Partial<Rule['then']>,
+    group?: string,
+  ) => void
+  removeRule: (id: string) => void
+  moveRule: (id: string, by: -1 | 1) => void
   updateScreen: <K extends keyof Screens>(
     screen: K,
     patch: Partial<Screens[K]>,
@@ -171,7 +181,13 @@ export const builderStore = createStore<BuilderState>()((set, get) => {
       // Select the next question, or the previous one if this was the last.
       const neighbour = draft.questions[index + 1] ?? draft.questions[index - 1]
       change(
-        (d) => ({ ...d, questions: d.questions.filter((q) => q.id !== id) }),
+        // Its own rules go with it (undo brings both back). Rules that jump *to* it stay and
+        // show a warning, so the owner decides where they should go instead.
+        (d) => ({
+          ...d,
+          questions: d.questions.filter((q) => q.id !== id),
+          rules: d.rules.filter((rule) => rule.when.questionId !== id),
+        }),
         undefined,
         neighbour?.id ?? null,
       )
@@ -186,6 +202,44 @@ export const builderStore = createStore<BuilderState>()((set, get) => {
         return { ...d, questions }
       })
     },
+
+    addRule: (questionId) => {
+      const q = get().draft.questions.find((x) => x.id === questionId)
+      if (!q) return
+      const rule = newRule(q)
+      change((d) => ({ ...d, rules: [...d.rules, rule] }))
+    },
+
+    updateRule: (id, when, then, group) =>
+      change(
+        (d) => ({
+          ...d,
+          rules: d.rules.map((rule) =>
+            rule.id === id
+              ? { ...rule, when: { ...rule.when, ...when }, then: { ...rule.then, ...then } }
+              : rule,
+          ),
+        }),
+        group ? `${id}:${group}` : undefined,
+      ),
+
+    removeRule: (id) => change((d) => ({ ...d, rules: d.rules.filter((rule) => rule.id !== id) })),
+
+    /** Order matters (first match wins), so a rule can move up or down among its question's rules. */
+    moveRule: (id, by) =>
+      change((d) => {
+        const rule = d.rules.find((x) => x.id === id)
+        if (!rule) return d
+        const siblings = d.rules.filter((x) => x.when.questionId === rule.when.questionId)
+        const swapWith = siblings[siblings.indexOf(rule) + by]
+        if (!swapWith) return d
+        const a = d.rules.indexOf(rule)
+        const b = d.rules.indexOf(swapWith)
+        const rules = [...d.rules]
+        rules[a] = swapWith
+        rules[b] = rule
+        return { ...d, rules }
+      }),
 
     updateScreen: (screen, patch, group) =>
       change(

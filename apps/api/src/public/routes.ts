@@ -2,6 +2,7 @@ import { Router, type Request } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { z } from 'zod'
 import {
+  answersOnPath,
   completeResponseSchema,
   draftContentSchema,
   normaliseAnswer,
@@ -108,12 +109,15 @@ publicRouter.post('/forms/:slug/responses/:id/complete', limiter, async (req, re
     throw new HttpError(400, 'Some answers need another look.', problems)
   }
 
+  // Keep only questions this person was shown: an answer left over from a branch they backed
+  // out of (go back, change an answer, take another path) is not theirs to keep.
+  const kept = answersOnPath(content, answers)
   const rows = content.questions
-    .filter((q) => answers[q.id] !== undefined && answers[q.id] !== null)
+    .filter((q) => kept[q.id] !== undefined && kept[q.id] !== null)
     .map((q) => ({
       responseId: id.data,
       questionId: q.id,
-      value: normaliseAnswer(answers[q.id] as AnswerValue) as Prisma.InputJsonValue,
+      value: normaliseAnswer(kept[q.id] as AnswerValue) as Prisma.InputJsonValue,
     }))
 
   // Answers and "completed" are written together. The completedAt: null condition makes a

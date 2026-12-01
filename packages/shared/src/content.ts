@@ -108,6 +108,46 @@ export type Question = z.infer<typeof questionSchema>
 export type QuestionType = Question['type']
 export type QuestionOf<T extends QuestionType> = Extract<Question, { type: T }>
 
+export const MAX_RULES = 200
+
+export const RULE_OPERATORS = [
+  'is',
+  'is_not',
+  'includes',
+  'not_includes',
+  'contains',
+  'eq',
+  'neq',
+  'lt',
+  'lte',
+  'gt',
+  'gte',
+  'before',
+  'after',
+  'answered',
+  'skipped',
+] as const
+export type RuleOperator = (typeof RULE_OPERATORS)[number]
+
+/** Where a rule sends people: a later question, or the end (thank-you screen). */
+export const END = 'end'
+
+/**
+ * "After question X: if its answer <operator> <value>, go to <jumpTo>."
+ * References are plain strings on purpose: a draft may point at a deleted question for a
+ * while. ruleProblems() finds those, and publishing is blocked until they are fixed.
+ */
+export const ruleSchema = z.object({
+  id: id('r'),
+  when: z.object({
+    questionId: z.string().max(40),
+    operator: z.enum(RULE_OPERATORS),
+    value: z.union([z.string().max(500), z.number(), z.boolean(), z.null()]),
+  }),
+  then: z.object({ jumpTo: z.string().max(40) }),
+})
+export type Rule = z.infer<typeof ruleSchema>
+
 export const screensSchema = z.object({
   welcome: z.object({
     enabled: z.boolean(),
@@ -130,8 +170,8 @@ export const defaultScreens: Screens = {
 export const draftContentSchema = z
   .object({
     questions: z.array(questionSchema).max(MAX_QUESTIONS),
-    /** Logic rules arrive in Aşama 5. */
-    rules: z.array(z.unknown()).max(0),
+    /** Jump rules, checked in order after a question is answered. See logic.ts. */
+    rules: z.array(ruleSchema).max(MAX_RULES),
     screens: screensSchema.default(defaultScreens),
   })
   .superRefine((c, ctx) => {

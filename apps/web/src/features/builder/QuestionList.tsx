@@ -28,6 +28,9 @@ const itemSelected = 'bg-accent/10 shadow-[inset_0_0_0_1px_var(--accent)]'
 
 function SortableQuestion({ question, number }: { question: Question; number: number }) {
   const selected = useBuilder((s) => s.selected === question.id)
+  const rules = useBuilder(
+    (s) => s.draft.rules.filter((r) => r.when.questionId === question.id).length,
+  )
   const select = useBuilder((s) => s.select)
   const {
     attributes,
@@ -79,6 +82,13 @@ function SortableQuestion({ question, number }: { question: Question; number: nu
           <span className="text-xs text-text-muted">
             {questionTypeLabel[question.type]}
             {question.required && ' · Required'}
+            {rules > 0 && (
+              <span title={`${rules} logic rule${rules > 1 ? 's' : ''}`}>
+                {' · '}
+                <span aria-hidden>↪</span>
+                <span className="sr-only">has logic rules</span> {rules}
+              </span>
+            )}
           </span>
         </span>
       </button>

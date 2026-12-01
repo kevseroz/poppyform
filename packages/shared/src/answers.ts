@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import type { DraftContent, Question, QuestionOf } from './content'
+import { pathFor, ruleProblems } from './logic'
 
 /**
  * What an answer looks like for each question type, and the one function that decides
@@ -135,7 +136,8 @@ export function validateAnswer(q: Question, value: unknown): string | null {
 }
 
 /**
- * Check a whole submission against the version it was answered on. Returns problems per
+ * Check a whole submission against the version it was answered on. Only questions on the
+ * person's path count: a question the logic skipped can't be required. Returns problems per
  * question id; an empty object means everything is fine.
  */
 export function validateAnswers(content: DraftContent, answers: Record<string, unknown>) {
@@ -144,7 +146,9 @@ export function validateAnswers(content: DraftContent, answers: Record<string, u
   for (const id of Object.keys(answers)) {
     if (!known.has(id)) problems[id] = ['This question is not in the form.']
   }
+  const path = new Set(pathFor(content, answers))
   for (const q of content.questions) {
+    if (!path.has(q.id)) continue
     const message = validateAnswer(q, answers[q.id])
     if (message) problems[q.id] = [message]
   }
@@ -165,6 +169,15 @@ export function publishProblems(content: DraftContent) {
   const problems: { questionId: string | null; message: string }[] = []
   if (content.questions.length === 0) {
     problems.push({ questionId: null, message: 'Add at least one question.' })
+  }
+  const numberOf = new Map(content.questions.map((q, i) => [q.id, i + 1]))
+  for (const [ruleId, message] of ruleProblems(content)) {
+    const rule = content.rules.find((r) => r.id === ruleId)
+    const n = rule && numberOf.get(rule.when.questionId)
+    problems.push({
+      questionId: ruleId,
+      message: n ? `A logic rule on question ${n}: ${message}` : `A logic rule: ${message}`,
+    })
   }
   content.questions.forEach((q, i) => {
     const n = i + 1

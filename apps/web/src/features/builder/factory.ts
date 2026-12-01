@@ -1,4 +1,13 @@
-import type { Option, Question, QuestionOf, QuestionType } from '@formbloom/shared'
+import {
+  END,
+  operatorsFor,
+  type Option,
+  type Question,
+  type QuestionOf,
+  type QuestionType,
+  type Rule,
+  type ValueKind,
+} from '@formbloom/shared'
 
 const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
 
@@ -60,4 +69,32 @@ export function cloneQuestion(q: Question): Question {
     ;(copy as QuestionOf<'single_choice'>).options = copy.options.map((o) => newOption(o.label))
   }
   return copy
+}
+
+/** A starting value for a rule condition, so a new rule is valid where it can be. */
+export function defaultRuleValue(q: Question, kind: ValueKind): Rule['when']['value'] {
+  switch (kind) {
+    case 'option':
+      return 'options' in q ? (q.options[0]?.id ?? null) : null
+    case 'boolean':
+      return true
+    case 'number':
+      return q.type === 'rating' ? (q.scale === 'stars' ? 5 : 9) : 0
+    case 'text':
+      return ''
+    case 'date':
+      return new Date().toISOString().slice(0, 10)
+    case 'none':
+      return null
+  }
+}
+
+export function newRule(q: Question): Rule {
+  const first = operatorsFor(q.type)[0]!
+  const bytes = crypto.getRandomValues(new Uint8Array(8))
+  return {
+    id: `r_${Array.from(bytes, (b) => chars[b % chars.length]).join('')}`,
+    when: { questionId: q.id, operator: first.operator, value: defaultRuleValue(q, first.value) },
+    then: { jumpTo: END },
+  }
 }

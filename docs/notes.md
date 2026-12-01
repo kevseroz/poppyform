@@ -303,3 +303,38 @@ What each stage built, why it was built that way, and what else could have been 
 - **Free CSS / custom font URLs:** most flexible, but a security risk (CSS injection, tracking pixels in `url()`), and slow for respondents.
 - **Background image upload:** left out, because it needs file storage (S3/R2) and image resizing.
 - **Storing OKLCH instead of hex:** nicer for maths, but the browser colour picker speaks hex, and the conversion is cheap.
+
+## Aşama 8: Polish and launch
+
+**What we did**
+
+- **"Try the demo": a private demo account per visitor** (`POST /auth/demo`).
+  - It creates a user with `demoExpiresAt` set 24 hours ahead, 4 published forms (each with its own theme) and about 300 responses, all built in memory and written in **one transaction** with bulk inserts (`createMany`). Locally it takes about 2.5 s.
+  - The made-up respondents come from a **seeded random generator**, so every demo has the same believable data. Every generated answer is checked with the same `validateAnswers()` the real submit endpoint uses, so a mistake in the sample data fails loudly instead of producing broken charts. That check caught one bug while I built it.
+  - The demo session cookie expires when the demo does. Demo users get a random password hash nobody knows, so the only way in is that cookie.
+  - Rate limit: 5 demos per hour per IP, since each writes a few hundred rows.
+- **Nightly cleanup:** a GitHub Actions workflow on a cron schedule (`0 3 * * *`) runs `npm run demo:cleanup`, which is one `DELETE FROM "User" WHERE "demoExpiresAt" < now()`. Forms, versions, responses and answers go with it through `ON DELETE CASCADE`. Each new demo also runs the cleanup in the background, as a backup.
+- **Landing page** with a live form preview (the real fill-page components) and a theme switcher, plus a **case study page**.
+- **QR code** in the Share tab: drawn as one SVG `<path>` from the QR matrix (no HTML injection), with a PNG download drawn on a canvas.
+- **Dashboard cards** show each form's theme. The list reads only `"draftContent"->'theme'` in SQL, not the whole draft.
+- **Error page** for crashed or stale pages (after a deploy, old code files disappear; a reload fixes it).
+- **Mobile pass** using Cypress screenshots at phone size: the builder header was squeezing the title to nothing, so on phones the title now gets its own row and the tab row scrolls.
+- **Cypress end-to-end test:** sign up → build two questions → publish → open the public link → answer → see the response in the results. It runs against the real API and database and deletes its account afterwards (a Cypress `task` with a parameterised `DELETE`).
+- **Screenshot script:** a second Cypress spec opens a demo account and saves the README and case study images, so they can be regenerated after any UI change.
+- **CI:** GitHub Actions runs typecheck, lint, unit tests and the build on every push.
+- **Deploy config:** `render.yaml` (API; migrations run in the build step over the direct connection), `apps/web/vercel.json` (`/api/*` rewrite to Render plus the SPA fallback), and a step-by-step `docs/deploy.md`.
+- **Dependency fix:** `npm audit` reported a high-severity ReDoS bug in `effect`, which the Prisma CLI depends on. I pinned the patched 3.x version through an npm override, and checked that generate and migrate still work.
+
+**Why**
+
+- **A demo per visitor instead of one shared demo account:** with a shared account, visitors would see each other's edits, could leave rude content for the next person, and would keep hitting "edited in another tab" conflicts. Separate accounts cost a few hundred rows each, and the nightly job removes them.
+- **Cleanup in GitHub Actions instead of inside the API:** Render's free instance sleeps when idle, so a timer inside the app could miss its slot. A scheduled workflow always runs and costs nothing.
+- **A Vercel rewrite instead of calling Render directly:** the browser sees one site, so the session cookie is first-party and `SameSite=Lax` works. Calling another domain would need `SameSite=None` cookies and CORS with credentials, and some browsers block third-party cookies.
+- **Testing against the real database:** the test covers what users actually hit (SQL, migrations, cookies). The trade-off is that it needs the dev servers running, so CI runs unit tests only.
+
+**Alternatives**
+
+- **A seed script that resets one shared demo account nightly:** simpler, but it has the shared-account problems above.
+- **node-cron inside the API, or Render Cron Jobs:** the first is unreliable on a sleeping instance; the second is a paid feature.
+- **A test database (a Neon branch) for Cypress in CI:** the right next step. Neon branches are copy-on-write, so CI could create one per run and delete it afterwards.
+- **Playwright instead of Cypress:** faster, with more browsers. The plan asked for Cypress, and it's widely used in job descriptions.

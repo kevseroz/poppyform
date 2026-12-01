@@ -1,0 +1,32 @@
+# Render Blueprint for the API. Render → New → Blueprint → pick this repo.
+# The database is Neon (not on Render); the website is on Vercel. See docs/deploy.md.
+services:
+  - type: web
+    name: formbloom-api
+    runtime: node
+    plan: free
+    region: frankfurt # same region as the Neon database (eu-central-1)
+    # --include=dev: Prisma's CLI (generate, migrate) is a dev dependency, and NODE_ENV is
+    # production here. Migrations run on every deploy, before the new version starts.
+    buildCommand: npm ci --include=dev && npm run db:deploy -w apps/api
+    startCommand: npm run start -w apps/api
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      # Vercel's rewrite + Render's load balancer: two proxies before the API, so rate
+      # limits see the visitor's IP, not a proxy's.
+      - key: TRUST_PROXY
+        value: '2'
+      - key: JWT_SECRET
+        generateValue: true
+      # Filled in by hand in the Render dashboard (never committed):
+      - key: DATABASE_URL # Neon pooled connection string (-pooler host)
+        sync: false
+      - key: DATABASE_URL_UNPOOLED # Neon direct connection string, for migrations
+        sync: false
+      - key: CORS_ORIGIN # the Vercel URL, e.g. https://formbloom.vercel.app
+        sync: false

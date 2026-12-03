@@ -8,6 +8,7 @@ import {
   type RuleOperator,
 } from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
+import { Dropdown } from '@/components/ui/Select'
 import { cn } from '@/lib/cn'
 import { defaultRuleValue } from './factory'
 import { useBuilder } from './store'
@@ -32,38 +33,39 @@ function ValueInput({ q, rule }: { q: Question; rule: Rule }) {
   switch (info?.value) {
     case 'option':
       return (
-        <select
+        <Dropdown
           aria-label={label}
-          className={cn(control, 'flex-1')}
-          value={typeof value === 'string' ? value : ''}
-          onChange={(e) => set(e.target.value)}
-        >
-          {typeof value !== 'string' ||
-          !('options' in q) ||
-          !q.options.some((o) => o.id === value) ? (
-            <option value="" disabled>
-              Pick an option
-            </option>
-          ) : null}
-          {'options' in q &&
-            q.options.map((o, i) => (
-              <option key={o.id} value={o.id}>
-                {short(o.label || `Option ${i + 1}`, 40)}
-              </option>
-            ))}
-        </select>
+          className="flex-1"
+          // A deleted option shows the placeholder, so the rule visibly needs a new pick.
+          value={
+            typeof value === 'string' && 'options' in q && q.options.some((o) => o.id === value)
+              ? value
+              : ''
+          }
+          placeholder="Pick an option"
+          onChange={(v) => set(v)}
+          options={
+            'options' in q
+              ? q.options.map((o, i) => ({
+                  value: o.id,
+                  label: short(o.label || `Option ${i + 1}`, 40),
+                }))
+              : []
+          }
+        />
       )
     case 'boolean':
       return (
-        <select
+        <Dropdown
           aria-label={label}
-          className={cn(control, 'flex-1')}
+          className="flex-1"
           value={String(value)}
-          onChange={(e) => set(e.target.value === 'true')}
-        >
-          <option value="true">Yes</option>
-          <option value="false">No</option>
-        </select>
+          onChange={(v) => set(v === 'true')}
+          options={[
+            { value: 'true', label: 'Yes' },
+            { value: 'false', label: 'No' },
+          ]}
+        />
       )
     case 'number':
       return (
@@ -142,12 +144,14 @@ function RuleRow({
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-medium text-text-muted">If the answer</span>
-        <select
+        <Dropdown
           aria-label="Condition"
-          className={control}
+          className="min-w-32"
           value={known ? rule.when.operator : ''}
-          onChange={(e) => {
-            const operator = e.target.value as RuleOperator
+          placeholder="Pick a condition"
+          options={operators.map((o) => ({ value: o.operator, label: o.label }))}
+          onChange={(v) => {
+            const operator = v as RuleOperator
             const kind = operators.find((o) => o.operator === operator)?.value ?? 'none'
             const oldKind = operatorInfo(q.type, rule.when.operator)?.value
             // Keep the value when the kind of value stays the same (is → is not).
@@ -156,42 +160,34 @@ function RuleRow({
               ...(kind !== oldKind && { value: defaultRuleValue(q, kind) }),
             })
           }}
-        >
-          {!known && (
-            <option value="" disabled>
-              Pick a condition
-            </option>
-          )}
-          {operators.map((o) => (
-            <option key={o.operator} value={o.operator}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        />
         <ValueInput q={q} rule={rule} />
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="font-medium text-text-muted">go to</span>
-        <select
+        <Dropdown
           aria-label="Go to"
-          className={cn(control, 'flex-1')}
+          className="flex-1"
           value={target}
-          onChange={(e) => updateRule(rule.id, {}, { jumpTo: e.target.value })}
-        >
-          {!targetValid && (
-            <option value={target} disabled>
-              {targetIndex === -1
-                ? '⚠ A deleted question'
-                : `⚠ Question ${targetIndex + 1} (earlier)`}
-            </option>
-          )}
-          {later.map(({ q: t, n }) => (
-            <option key={t.id} value={t.id}>
-              {titleOf(t, n)}
-            </option>
-          ))}
-          <option value={END}>End of form (thank-you screen)</option>
-        </select>
+          onChange={(v) => updateRule(rule.id, {}, { jumpTo: v })}
+          options={[
+            // A broken target stays visible (and unselectable) so the owner sees what's wrong.
+            ...(targetValid
+              ? []
+              : [
+                  {
+                    value: target,
+                    label:
+                      targetIndex === -1
+                        ? '⚠ A deleted question'
+                        : `⚠ Question ${targetIndex + 1} (earlier)`,
+                    disabled: true,
+                  },
+                ]),
+            ...later.map(({ q: t, n }) => ({ value: t.id, label: titleOf(t, n) })),
+            { value: END, label: 'End of form (thank-you screen)' },
+          ]}
+        />
         <span className="flex">
           <button
             type="button"

@@ -25,6 +25,13 @@ describe('builder preview', () => {
     cy.findByLabelText('Description').should('have.value', 'So we know what to call you.')
     cy.findByText('Saved')
 
+    // The type dropdown (opened with the keyboard: Cypress's synthetic mouse press doesn't
+    // carry what the dropdown checks for; real clicks are covered by the library).
+    cy.findByRole('combobox', { name: 'Type' }).focus().type('{enter}')
+    cy.contains('[role=option]', 'Long text').click()
+    cy.findByRole('combobox', { name: 'Type' }).should('contain.text', 'Long text')
+    cy.get('body').type('{meta}z')
+    cy.findByRole('combobox', { name: 'Type' }).should('contain.text', 'Short text')
     cy.get('body').type('{meta}z')
     cy.findByLabelText('Description').should('have.value', '')
     cy.findByRole('textbox', { name: 'Description in preview' }).should('have.value', '')

@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/Button'
 import { publicUrl } from '@/features/builder/SharePanel'
 import { cn } from '@/lib/cn'
 import { timeAgo } from '@/lib/time'
+import { Dropdown } from '@/components/ui/Select'
 import { ChoiceBars, NpsColumns, StarBars } from './charts'
 import {
   csvUrl,
@@ -70,21 +71,13 @@ export default function ResultsPanel({ form }: { form: FormDetail }) {
           ))}
         </fieldset>
         <div className="flex items-center gap-2">
-          <label className="sr-only" htmlFor="results-range">
-            Time range
-          </label>
-          <select
-            id="results-range"
+          <Dropdown
+            aria-label="Time range"
+            variant="pill"
             value={range}
-            onChange={(e) => setRange(e.target.value as Range)}
-            className="h-9 rounded-full border border-border bg-surface pr-8 pl-4 text-base text-text focus-visible:outline-2 focus-visible:outline-ring sm:text-sm"
-          >
-            {RANGES.map((r) => (
-              <option key={r} value={r}>
-                {rangeLabel[r]}
-              </option>
-            ))}
-          </select>
+            onChange={(value) => setRange(value as Range)}
+            options={RANGES.map((r) => ({ value: r, label: rangeLabel[r] }))}
+          />
           <a
             href={csvUrl(form.id, range)}
             download

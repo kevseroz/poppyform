@@ -111,17 +111,18 @@ function PreviewTarget() {
     <Select
       label="Show in preview"
       value={selected ?? questions[0]?.id ?? ''}
-      onChange={(e) => select(e.target.value || null)}
-    >
-      {questions.length === 0 && <option value="">Sample question</option>}
-      {screens.welcome.enabled && <option value="welcome">Welcome screen</option>}
-      {questions.map((q, i) => (
-        <option key={q.id} value={q.id}>
-          {`${i + 1}. ${q.title || 'Untitled question'}`.slice(0, 60)}
-        </option>
-      ))}
-      <option value="thankYou">Thank-you screen</option>
-    </Select>
+      // With no questions yet, the preview shows a sample question (the placeholder).
+      placeholder="Sample question"
+      onChange={(value) => select(value)}
+      options={[
+        ...(screens.welcome.enabled ? [{ value: 'welcome', label: 'Welcome screen' }] : []),
+        ...questions.map((q, i) => ({
+          value: q.id,
+          label: `${i + 1}. ${q.title || 'Untitled question'}`.slice(0, 60),
+        })),
+        { value: 'thankYou', label: 'Thank-you screen' },
+      ]}
+    />
   )
 }
 

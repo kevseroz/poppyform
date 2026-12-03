@@ -390,3 +390,10 @@ What each stage built, why it was built that way, and what else could have been 
 
 - **Rewriting rules automatically after a move:** the app can't know whether the owner wanted to keep the target question or the "skip one question" behaviour. Pointing it out and letting them choose is safer.
 - **Rules that follow positions ("skip the next question"):** survive moves in some cases but break in others, and are harder to read.
+
+### Dropdowns in Poppyform's style
+
+- **What:** the builder's dropdowns (question type, logic rules, preview target, results range) were native `<select>` menus. On a Mac the browser draws those with the system menu and accent colour (purple), which no CSS can change. They're now one `Dropdown` component built on Radix Select: our surface, radius, shadow and a terracotta check on the chosen item.
+- **Why Radix:** a listbox that's correct for keyboard (arrows, type-to-jump, Esc), focus and screen readers is a lot of edge cases. Radix is unstyled, so the look is ours, and it's widely used and maintained.
+- **Kept native:** the "Dropdown" question that visitors fill in. On phones the system picker (a scroll wheel or sheet) is easier than any custom menu, especially for long lists.
+- **Testing note:** Cypress's synthetic mouse press doesn't carry the pointer details Radix checks, so tests open menus with the keyboard and click the option.

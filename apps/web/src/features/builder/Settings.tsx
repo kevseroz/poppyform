@@ -256,14 +256,9 @@ function QuestionSettings({ q }: { q: Question }) {
       <Select
         label="Type"
         value={q.type}
-        onChange={(e) => changeType(q.id, e.target.value as QuestionType)}
-      >
-        {QUESTION_TYPES.map((t) => (
-          <option key={t.type} value={t.type}>
-            {t.label}
-          </option>
-        ))}
-      </Select>
+        onChange={(value) => changeType(q.id, value as QuestionType)}
+        options={QUESTION_TYPES.map((t) => ({ value: t.type, label: t.label }))}
+      />
       <TextArea
         label="Question"
         value={q.title}

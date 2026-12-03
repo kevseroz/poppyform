@@ -107,3 +107,19 @@ body {
 .font-display {
   font-optical-sizing: auto;
 }
+
+/* Menus (dropdowns) grow in from their trigger. */
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+@theme inline {
+  --animate-menu-in: menu-in 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-menu-in {
+    animation: none;
+  }
+}

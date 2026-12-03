@@ -41,6 +41,8 @@ export function Preview({
   const draft = useBuilder((s) => s.draft)
   const rawSelected = useBuilder((s) => s.selected)
   const addQuestion = useBuilder((s) => s.addQuestion)
+  const updateQuestion = useBuilder((s) => s.updateQuestion)
+  const updateScreen = useBuilder((s) => s.updateScreen)
   const total = draft.questions.length
   const selected =
     design && total === 0 && rawSelected === null
@@ -75,7 +77,7 @@ export function Preview({
           <p className="text-xs text-pretty text-text-muted">
             {design
               ? 'What people see, with your design.'
-              : 'What people see. Pick a question on the left to show it here.'}
+              : 'What people see. Click any text to edit it.'}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -126,16 +128,31 @@ export function Preview({
         >
           {selected === 'welcome' ? (
             draft.screens.welcome.enabled ? (
-              <WelcomeView screen={draft.screens.welcome} />
+              <WelcomeView
+                screen={draft.screens.welcome}
+                onEdit={(field, value) => updateScreen('welcome', { [field]: value }, field)}
+              />
             ) : (
               <p className="text-center text-(--f-muted)">
                 The welcome screen is off. Turn it on in the settings.
               </p>
             )
           ) : selected === 'thankYou' ? (
-            <ThankYouView screen={draft.screens.thankYou} />
+            <ThankYouView
+              screen={draft.screens.thankYou}
+              onEdit={(field, value) => updateScreen('thankYou', { [field]: value }, field)}
+            />
           ) : question ? (
-            <PreviewQuestion question={question} number={Math.max(1, index + 1)} />
+            <PreviewQuestion
+              question={question}
+              number={Math.max(1, index + 1)}
+              // The Design tab's sample question isn't part of the form, so it can't be edited.
+              onEdit={
+                selected === 'sample'
+                  ? undefined
+                  : (field, value) => updateQuestion(question.id, { [field]: value }, field)
+              }
+            />
           ) : (
             <p className="text-center text-(--f-muted)">Select a question to preview it.</p>
           )}

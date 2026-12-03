@@ -8,7 +8,9 @@ import type {
   Screens,
   SingleChoiceAnswer,
 } from '@poppyform/shared'
+import { TEXT_MAX } from '@poppyform/shared'
 import { cn } from '@/lib/cn'
+import { InlineText } from './InlineText'
 
 /** advance: the person picked by clicking or by letter key, so the form may move on. */
 export type AnswerChange = (value: AnswerValue | undefined, opts?: { advance?: boolean }) => void
@@ -504,6 +506,7 @@ export function QuestionView({
   onNext,
   nextLabel = 'OK',
   pending = false,
+  onEdit,
 }: {
   question: Question
   number: number
@@ -514,6 +517,8 @@ export function QuestionView({
   onNext?: () => void
   nextLabel?: string
   pending?: boolean
+  /** Builder preview only: the title and description can be typed into in place. */
+  onEdit?: (field: 'title' | 'description', value: string) => void
 }) {
   const errorId = useId()
   const multiLine = question.type === 'long_text'
@@ -523,18 +528,43 @@ export function QuestionView({
         {number} <span aria-hidden>→</span>
       </p>
       <h2 className="mt-2 text-2xl leading-snug font-semibold text-balance break-words sm:text-3xl">
-        {question.title || <span className="opacity-40">Your question here</span>}
-        {question.required && (
-          <span className="text-(--f-accent)" aria-label="(required)">
-            {' '}
-            *
-          </span>
+        {onEdit ? (
+          <InlineText
+            label="Question in preview"
+            value={question.title}
+            placeholder="Your question here"
+            maxLength={TEXT_MAX}
+            onChange={(v) => onEdit('title', v)}
+            suffix={question.required && <span className="text-(--f-accent)"> *</span>}
+          />
+        ) : (
+          <>
+            {question.title || <span className="opacity-40">Your question here</span>}
+            {question.required && (
+              <span className="text-(--f-accent)" aria-label="(required)">
+                {' '}
+                *
+              </span>
+            )}
+          </>
         )}
       </h2>
-      {question.description && (
-        <p className="mt-2 text-pretty whitespace-pre-line text-(--f-muted)">
-          {question.description}
-        </p>
+      {onEdit ? (
+        <InlineText
+          multiline
+          label="Description in preview"
+          value={question.description}
+          placeholder="Add a description (optional)"
+          maxLength={TEXT_MAX * 2}
+          onChange={(v) => onEdit('description', v)}
+          className="mt-2 text-(--f-muted)"
+        />
+      ) : (
+        question.description && (
+          <p className="mt-2 text-pretty whitespace-pre-line text-(--f-muted)">
+            {question.description}
+          </p>
+        )
       )}
       <div className="mt-8">
         <Answer
@@ -578,7 +608,15 @@ export function QuestionView({
 }
 
 /** The builder's preview: a question you can click through, with nothing sent anywhere. */
-export function PreviewQuestion({ question, number }: { question: Question; number: number }) {
+export function PreviewQuestion({
+  question,
+  number,
+  onEdit,
+}: {
+  question: Question
+  number: number
+  onEdit?: (field: 'title' | 'description', value: string) => void
+}) {
   const [value, setValue] = useState<AnswerValue | undefined>(undefined)
   // Start fresh when the question or its type changes.
   const [key, setKey] = useState(question.id + question.type)
@@ -587,26 +625,59 @@ export function PreviewQuestion({ question, number }: { question: Question; numb
     setValue(undefined)
   }
   return (
-    <QuestionView question={question} number={number} value={value} onChange={(v) => setValue(v)} />
+    <QuestionView
+      question={question}
+      number={number}
+      value={value}
+      onChange={(v) => setValue(v)}
+      onEdit={onEdit}
+    />
   )
 }
+
+/** Builder preview only: a screen's title and description typed into in place. */
+type ScreenEdit = (field: 'title' | 'description', value: string) => void
 
 export function WelcomeView({
   screen,
   onStart,
+  onEdit,
 }: {
   screen: Screens['welcome']
   onStart?: () => void
+  onEdit?: ScreenEdit
 }) {
   return (
-    <div className="flex max-w-xl flex-col items-start">
-      <h1 className="text-3xl leading-tight font-semibold text-balance sm:text-4xl">
-        {screen.title || <span className="opacity-40">Welcome title</span>}
+    <div className="flex w-full max-w-xl flex-col items-start">
+      <h1 className="w-full text-3xl leading-tight font-semibold text-balance sm:text-4xl">
+        {onEdit ? (
+          <InlineText
+            label="Welcome title in preview"
+            value={screen.title}
+            placeholder="Welcome title"
+            maxLength={TEXT_MAX}
+            onChange={(v) => onEdit('title', v)}
+          />
+        ) : (
+          screen.title || <span className="opacity-40">Welcome title</span>
+        )}
       </h1>
-      {screen.description && (
-        <p className="mt-3 text-pretty whitespace-pre-line text-(--f-muted)">
-          {screen.description}
-        </p>
+      {onEdit ? (
+        <InlineText
+          multiline
+          label="Welcome description in preview"
+          value={screen.description}
+          placeholder="Add a description (optional)"
+          maxLength={TEXT_MAX * 2}
+          onChange={(v) => onEdit('description', v)}
+          className="mt-3 w-full text-(--f-muted)"
+        />
+      ) : (
+        screen.description && (
+          <p className="mt-3 text-pretty whitespace-pre-line text-(--f-muted)">
+            {screen.description}
+          </p>
+        )
       )}
       <button
         type="button"
@@ -622,9 +693,11 @@ export function WelcomeView({
 export function ThankYouView({
   screen,
   footer,
+  onEdit,
 }: {
   screen: Screens['thankYou']
   footer?: ReactNode
+  onEdit?: ScreenEdit
 }) {
   return (
     <div className="flex max-w-md flex-col items-center text-center">
@@ -634,13 +707,36 @@ export function ThankYouView({
       >
         ✓
       </span>
-      <h1 className="mt-5 text-2xl font-semibold text-balance sm:text-3xl">
-        {screen.title || <span className="opacity-40">Thank-you title</span>}
+      <h1 className="mt-5 w-full text-2xl font-semibold text-balance sm:text-3xl">
+        {onEdit ? (
+          <InlineText
+            label="Thank-you title in preview"
+            value={screen.title}
+            placeholder="Thank-you title"
+            maxLength={TEXT_MAX}
+            onChange={(v) => onEdit('title', v)}
+            className="text-center"
+          />
+        ) : (
+          screen.title || <span className="opacity-40">Thank-you title</span>
+        )}
       </h1>
-      {screen.description && (
-        <p className="mt-2 text-pretty whitespace-pre-line text-(--f-muted)">
-          {screen.description}
-        </p>
+      {onEdit ? (
+        <InlineText
+          multiline
+          label="Thank-you description in preview"
+          value={screen.description}
+          placeholder="Add a description (optional)"
+          maxLength={TEXT_MAX * 2}
+          onChange={(v) => onEdit('description', v)}
+          className="mt-2 w-full text-center text-(--f-muted)"
+        />
+      ) : (
+        screen.description && (
+          <p className="mt-2 text-pretty whitespace-pre-line text-(--f-muted)">
+            {screen.description}
+          </p>
+        )
       )}
       {footer}
     </div>

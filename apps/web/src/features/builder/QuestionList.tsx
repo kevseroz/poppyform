@@ -202,7 +202,10 @@ export function QuestionList({ onOpenLogic }: { onOpenLogic: () => void }) {
         Questions <span className="tabular-nums">{questions.length}</span>
       </h2>
       {logicIssues > 0 && (
-        <div aria-live="polite" className="rounded-2xl bg-warning-soft px-3 py-2.5 text-sm text-warning">
+        <div
+          aria-live="polite"
+          className="rounded-2xl bg-warning-soft px-3 py-2.5 text-sm text-warning"
+        >
           <p className="font-medium">
             {logicIssues === 1 ? 'A logic rule needs' : `${logicIssues} logic rules need`} a look
           </p>

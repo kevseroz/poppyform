@@ -9,7 +9,7 @@ import { defaultTheme, themeSchema } from './theme'
 
 export const MAX_QUESTIONS = 100
 export const MAX_OPTIONS = 50
-const TEXT_MAX = 500
+export const TEXT_MAX = 500
 
 const id = (prefix: string) =>
   z.string().regex(new RegExp(`^${prefix}_[a-z0-9]{4,16}$`), 'Invalid id.')

@@ -176,6 +176,32 @@ export function ruleProblems(content: DraftContent): Map<string, string> {
 }
 
 /**
+ * Rules that work but do nothing: their target is where people go anyway (the very next
+ * question, or the end after the last one). Usually left behind after questions were moved.
+ * A warning, not a problem: it doesn't block publishing.
+ */
+export function ruleWarnings(
+  content: DraftContent,
+  problems: Map<string, string> = ruleProblems(content),
+): Map<string, string> {
+  const warnings = new Map<string, string>()
+  const index = new Map(content.questions.map((q, i) => [q.id, i]))
+  for (const rule of content.rules) {
+    if (problems.has(rule.id)) continue
+    const from = index.get(rule.when.questionId)!
+    const to = rule.then.jumpTo === END ? content.questions.length : index.get(rule.then.jumpTo)!
+    if (to !== from + 1) continue
+    warnings.set(
+      rule.id,
+      to === content.questions.length
+        ? 'This rule skips nothing: the form ends after this question anyway.'
+        : `This rule skips nothing: question ${to + 1} comes right after anyway. Did questions move? Pick where it should jump.`,
+    )
+  }
+  return warnings
+}
+
+/**
  * Where to go after question `index`: the first matching rule's target, else the next
  * question. Returns questions.length for "the end". Broken rules are ignored.
  */

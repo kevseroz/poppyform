@@ -32,7 +32,7 @@ export function Select({
           viewBox="0 0 12 12"
           className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-text-muted"
         >
-          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <path d="m2.5 4.5 3.5 3.5 3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.75" />
         </svg>
       </div>
     </div>

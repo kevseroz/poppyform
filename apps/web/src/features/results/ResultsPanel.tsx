@@ -400,7 +400,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
           viewBox="0 0 16 16"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="2"
           aria-hidden
           className="pointer-events-none absolute left-4 text-text-muted"
         >

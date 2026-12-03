@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { publishProblems, validateAnswers } from './answers'
 import { emptyDraftContent, END, type DraftContent, type Question, type Rule } from './content'
-import { answersOnPath, matches, nextIndex, pathFor, ruleProblems } from './logic'
+import { answersOnPath, matches, nextIndex, pathFor, ruleProblems, ruleWarnings } from './logic'
 
 const base = { description: '', required: true }
 const opts = [
@@ -192,6 +192,26 @@ describe('ruleProblems', () => {
     expect(problems.map((p) => p.message)).toEqual([
       'A logic rule on question 3: It jumps backwards. Pick a later question.',
     ])
+  })
+})
+
+describe('ruleWarnings', () => {
+  it('warns about a rule that jumps to the next question anyway, e.g. after a reorder', () => {
+    const skipWhy = rule('q_nps1', 'gte', 9, 'q_eml1')
+    expect(ruleWarnings(form([skipWhy])).size).toBe(0)
+
+    // Move "Your email?" up to right after the NPS question: the jump now skips nothing.
+    const moved = form([skipWhy])
+    moved.questions = [q.source, q.friend, q.nps, q.email, q.why]
+    expect(ruleWarnings(moved).get(skipWhy.id)).toMatch(/question 4 comes right after anyway/)
+    expect(publishProblems(moved)).toEqual([]) // a warning, not a blocker
+  })
+
+  it('ignores broken rules (those are problems) and flags a jump to the end from the last question', () => {
+    const backwards = rule('q_nps1', 'gte', 9, 'q_src1')
+    expect(ruleWarnings(form([backwards])).size).toBe(0)
+    const toEnd = rule('q_eml1', 'answered', null, END)
+    expect(ruleWarnings(form([toEnd])).get(toEnd.id)).toMatch(/form ends/)
   })
 })
 

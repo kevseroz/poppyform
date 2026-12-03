@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import type { FormDetail } from '@poppyform/shared'
+import { ArrowLeftIcon, EyeIcon, RedoIcon, UndoIcon } from '@/components/icons'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/Badge'
 import { DesignPanel } from '@/features/builder/DesignPanel'
@@ -13,6 +14,7 @@ import { SharePanel } from '@/features/builder/SharePanel'
 import { useBuilder } from '@/features/builder/store'
 import { TitleEditor } from '@/features/builder/TitleEditor'
 import { useAutosave } from '@/features/builder/useAutosave'
+import { useLogicIssues } from '@/features/builder/useLogicIssues'
 import { useForm, usePublishForm } from '@/features/forms/queries'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
@@ -20,6 +22,8 @@ import { ApiError } from '@/lib/api'
 
 // Charts (Recharts) load only when the Responses tab is opened.
 const ResultsPanel = lazy(() => import('@/features/results/ResultsPanel'))
+// The full-screen preview brings the fill page's animations; load it when first opened.
+const FullPreview = lazy(() => import('@/features/builder/FullPreview'))
 
 const statusBadge = {
   published: { label: 'Published', tone: 'success' },
@@ -28,7 +32,7 @@ const statusBadge = {
 } as const
 
 const backLink =
-  'shrink-0 rounded-full px-2 py-1 text-sm font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+  'inline-flex shrink-0 items-center gap-1.5 rounded-full px-2 py-1 text-sm font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 export function BuilderPage() {
   const { id = '' } = useParams()
@@ -57,7 +61,8 @@ export function BuilderPage() {
           {missing ? 'It may have been deleted, or the link is wrong.' : form.error.message}
         </p>
         <Link to="/forms" className={`${backLink} mt-6 inline-block`}>
-          ← Your forms
+          <ArrowLeftIcon size={16} />
+          Your forms
         </Link>
       </div>
     )
@@ -117,6 +122,9 @@ function Builder({ form }: { form: FormDetail }) {
   const undo = useBuilder((s) => s.undo)
   const redo = useBuilder((s) => s.redo)
   const [titleError, setTitleError] = useState<string | null>(null)
+  const [previewing, setPreviewing] = useState(false)
+  const hasQuestions = useBuilder((s) => s.draft.questions.length > 0)
+  const logicIssues = useLogicIssues().count
   useUndoShortcuts()
 
   const badge = statusBadge[form.status]
@@ -150,9 +158,10 @@ function Builder({ form }: { form: FormDetail }) {
 
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-2">
-        <Link to="/forms" className={backLink}>
-          ← Forms
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b sm:gap-x-3 border-border bg-surface px-3 py-2">
+        <Link to="/forms" className={backLink} aria-label="Back to forms">
+          <ArrowLeftIcon size={16} />
+          <span className="max-sm:sr-only">Forms</span>
         </Link>
         {/* On a phone the title gets its own row under the actions, so it is never squeezed. */}
         <div className="order-last flex min-w-0 basis-full items-center gap-2 sm:order-none sm:flex-1 sm:basis-0">
@@ -171,7 +180,7 @@ function Builder({ form }: { form: FormDetail }) {
             aria-label="Undo"
             title={`Undo (${mod}Z)`}
           >
-            ↶
+            <UndoIcon />
           </button>
           <button
             type="button"
@@ -181,12 +190,29 @@ function Builder({ form }: { form: FormDetail }) {
             aria-label="Redo"
             title={`Redo (${isMac ? '⇧⌘Z' : 'Ctrl+Shift+Z'})`}
           >
-            ↷
+            <RedoIcon />
           </button>
           <span className="hidden sm:contents">
             <ThemeToggle />
           </span>
         </div>
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label="Preview"
+          // Icon only on phones, so the header still fits on one row.
+          className="max-sm:w-9 max-sm:px-0"
+          onClick={() => setPreviewing(true)}
+          disabled={!hasQuestions}
+          title={
+            hasQuestions
+              ? 'Try the form full screen, as people will see it'
+              : 'Add a question first'
+          }
+        >
+          <EyeIcon size={16} />
+          <span className="max-sm:sr-only">Preview</span>
+        </Button>
         <Button
           size="sm"
           onClick={doPublish}
@@ -214,6 +240,14 @@ function Builder({ form }: { form: FormDetail }) {
             )}
           >
             {t}
+            {t === 'logic' && logicIssues > 0 && (
+              <span
+                aria-label={`, ${logicIssues} to check`}
+                className="ml-1.5 inline-grid size-5 place-items-center rounded-full bg-warning-soft text-xs text-warning tabular-nums"
+              >
+                {logicIssues}
+              </span>
+            )}
           </button>
         ))}
       </nav>
@@ -289,7 +323,7 @@ function Builder({ form }: { form: FormDetail }) {
             aria-label="Preview"
             className="min-h-[32rem] bg-surface-muted lg:overflow-y-auto"
           >
-            <Preview design />
+            <Preview design onFullScreen={() => setPreviewing(true)} />
           </section>
         </div>
       ) : (
@@ -298,13 +332,13 @@ function Builder({ form }: { form: FormDetail }) {
             aria-label="Questions"
             className="border-b border-border bg-surface lg:overflow-y-auto lg:border-r lg:border-b-0"
           >
-            <QuestionList />
+            <QuestionList onOpenLogic={() => setTab('logic')} />
           </aside>
           <section
             aria-label="Preview"
             className="min-h-[32rem] bg-surface-muted lg:overflow-y-auto"
           >
-            <Preview />
+            <Preview onFullScreen={() => setPreviewing(true)} />
           </section>
           <aside
             aria-label="Settings"
@@ -313,6 +347,12 @@ function Builder({ form }: { form: FormDetail }) {
             <Settings />
           </aside>
         </div>
+      )}
+
+      {previewing && (
+        <Suspense fallback={null}>
+          <FullPreview title={form.title} onClose={() => setPreviewing(false)} />
+        </Suspense>
       )}
     </div>
   )

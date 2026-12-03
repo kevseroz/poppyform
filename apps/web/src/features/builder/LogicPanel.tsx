@@ -1,10 +1,8 @@
-import { useMemo } from 'react'
 import {
   END,
   operatorInfo,
   operatorsFor,
   questionTypeLabel,
-  ruleProblems,
   type Question,
   type Rule,
   type RuleOperator,
@@ -13,6 +11,7 @@ import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { defaultRuleValue } from './factory'
 import { useBuilder } from './store'
+import { useLogicIssues } from './useLogicIssues'
 
 const control =
   'h-10 min-w-0 rounded-xl border border-border bg-surface px-3 text-base text-text focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring sm:text-sm'
@@ -109,6 +108,7 @@ function RuleRow({
   later,
   questions,
   problem,
+  warning,
 }: {
   q: Question
   rule: Rule
@@ -117,6 +117,7 @@ function RuleRow({
   later: { q: Question; n: number }[]
   questions: Question[]
   problem?: string
+  warning?: string
 }) {
   const updateRule = useBuilder((s) => s.updateRule)
   const removeRule = useBuilder((s) => s.removeRule)
@@ -132,7 +133,11 @@ function RuleRow({
       aria-label={`Rule ${index + 1}`}
       className={cn(
         'flex flex-col gap-2 rounded-2xl border p-3',
-        problem ? 'border-danger/50 bg-danger-soft/40' : 'border-border bg-surface',
+        problem
+          ? 'border-danger/50 bg-danger-soft/40'
+          : warning
+            ? 'border-warning/50 bg-warning-soft/40'
+            : 'border-border bg-surface',
       )}
     >
       <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -222,6 +227,12 @@ function RuleRow({
           {problem}
         </p>
       )}
+      {warning && (
+        <p className="text-sm font-medium text-pretty text-warning">
+          <span aria-hidden>! </span>
+          {warning}
+        </p>
+      )}
     </li>
   )
 }
@@ -229,7 +240,7 @@ function RuleRow({
 export function LogicPanel() {
   const draft = useBuilder((s) => s.draft)
   const addRule = useBuilder((s) => s.addRule)
-  const problems = useMemo(() => ruleProblems(draft), [draft])
+  const { problems, warnings } = useLogicIssues()
   const { questions, rules } = draft
 
   if (questions.length < 2) {
@@ -283,6 +294,7 @@ export function LogicPanel() {
                       later={later}
                       questions={questions}
                       problem={problems.get(rule.id)}
+                      warning={warnings.get(rule.id)}
                     />
                   ))}
                 </ol>

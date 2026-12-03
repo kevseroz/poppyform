@@ -372,3 +372,21 @@ What each stage built, why it was built that way, and what else could have been 
 
 - **Soft delete (a `deletedAt` column and a grace period):** lets people undo, but the data isn't really gone, which works against the reason for the button. Hard delete is simpler and honest; the dialog says it can't be undone.
 - **Email confirmation before deleting:** safer still, but Poppyform doesn't send email yet.
+
+### Builder feedback: preview, logic after reordering, icons
+
+**What changed**
+
+- **Full-screen preview:** a Preview button in the builder header (and "Full screen" on the side preview) opens the form exactly as people see it, without the builder around it: the real fill page with the current draft, its theme and its logic, on desktop or a phone frame. Nothing is sent or saved; Restart clears the answers.
+- **Logic after moving questions:** rules point to a question, not a number, so moving questions never breaks the data. It can make a rule useless, though: "if ≥ 7, go to _What do you like most_" skipped "What went wrong" only while that question sat in between. A new check, `ruleWarnings`, flags rules whose target now comes right after anyway. The Logic tab shows a count, the rule is highlighted with what happened, and a notice above the question list links to it.
+- **Icons:** undo, redo and the fill page's arrows were text characters (↶ ↷ ↑ ↓), thin and font-dependent. They're now SVG icons on one grid with one stroke weight.
+
+**Why**
+
+- **Reuse the fill page for the preview** instead of building a second renderer: a preview that's "almost" the real thing is how bugs hide. The fill component got a `preview` flag that skips the network and tab storage. A CSS transform on the frame makes the fill page's fixed progress bar and buttons stay inside the preview.
+- **A warning, not a block:** a rule that skips nothing is harmless, maybe even intended. Publishing stays allowed; broken rules (backwards, deleted target) still block it.
+
+**Alternatives**
+
+- **Rewriting rules automatically after a move:** the app can't know whether the owner wanted to keep the target question or the "skip one question" behaviour. Pointing it out and letting them choose is safer.
+- **Rules that follow positions ("skip the next question"):** survive moves in some cases but break in others, and are harder to read.

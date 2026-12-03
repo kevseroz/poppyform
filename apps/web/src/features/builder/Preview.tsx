@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import type { Question } from '@poppyform/shared'
+import { ExpandIcon } from '@/components/icons'
+import { Button } from '@/components/ui/Button'
 import { FormTheme } from '@/features/form-view/FormTheme'
 import { PreviewQuestion, ThankYouView, WelcomeView } from '@/features/form-view/QuestionView'
 import { cn } from '@/lib/cn'
@@ -24,8 +26,17 @@ const sampleQuestion: Question = {
   shuffle: false,
 }
 
-/** design: used on the Design tab, where it always shows a question to style. */
-export function Preview({ design = false }: { design?: boolean }) {
+/**
+ * One screen of the form, next to the editor. design: used on the Design tab, where it always
+ * shows a question to style. onFullScreen opens the clickable, full-screen preview.
+ */
+export function Preview({
+  design = false,
+  onFullScreen,
+}: {
+  design?: boolean
+  onFullScreen: () => void
+}) {
   const [device, setDevice] = useState<Device>('desktop')
   const draft = useBuilder((s) => s.draft)
   const rawSelected = useBuilder((s) => s.selected)
@@ -58,25 +69,40 @@ export function Preview({ design = false }: { design?: boolean }) {
 
   return (
     <div className="flex h-full flex-col p-4 lg:p-5">
-      <div className="flex items-center justify-between pb-3">
-        <h2 className="text-sm font-medium text-text-muted">Preview</h2>
-        <fieldset className="flex rounded-full bg-surface p-1 text-xs font-medium shadow-[0_0_0_1px_var(--border)]">
-          <legend className="sr-only">Preview size</legend>
-          {(['desktop', 'phone'] as const).map((d) => (
-            <button
-              key={d}
-              type="button"
-              aria-pressed={device === d}
-              onClick={() => setDevice(d)}
-              className={cn(
-                'rounded-full px-3 py-1 capitalize focus-visible:outline-2 focus-visible:outline-ring',
-                device === d ? 'bg-text text-bg' : 'text-text-muted hover:text-text',
-              )}
-            >
-              {d}
-            </button>
-          ))}
-        </fieldset>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
+        <div className="min-w-0">
+          <h2 className="text-sm font-semibold">Preview</h2>
+          <p className="text-xs text-pretty text-text-muted">
+            {design
+              ? 'What people see, with your design.'
+              : 'What people see. Pick a question on the left to show it here.'}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <fieldset className="flex rounded-full bg-surface p-1 text-xs font-medium shadow-[0_0_0_1px_var(--border)]">
+            <legend className="sr-only">Preview size</legend>
+            {(['desktop', 'phone'] as const).map((d) => (
+              <button
+                key={d}
+                type="button"
+                aria-pressed={device === d}
+                onClick={() => setDevice(d)}
+                className={cn(
+                  'rounded-full px-3 py-1 capitalize focus-visible:outline-2 focus-visible:outline-ring',
+                  device === d ? 'bg-text text-bg' : 'text-text-muted hover:text-text',
+                )}
+              >
+                {d}
+              </button>
+            ))}
+          </fieldset>
+          {total > 0 && (
+            <Button variant="secondary" size="sm" onClick={onFullScreen}>
+              <ExpandIcon size={15} />
+              Full screen
+            </Button>
+          )}
+        </div>
       </div>
       <FormTheme
         theme={draft.theme}

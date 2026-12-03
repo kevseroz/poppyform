@@ -21,6 +21,7 @@ import { cn } from '@/lib/cn'
 import { HandleIcon } from './Handle'
 import { useBuilder, type Selection } from './store'
 import { TypePicker } from './TypePicker'
+import { useLogicIssues } from './useLogicIssues'
 
 const itemBase =
   'flex w-full items-start gap-2.5 rounded-xl px-2 py-2.5 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring'
@@ -177,8 +178,9 @@ function AddQuestion() {
   )
 }
 
-export function QuestionList() {
+export function QuestionList({ onOpenLogic }: { onOpenLogic: () => void }) {
   const questions = useBuilder((s) => s.draft.questions)
+  const logicIssues = useLogicIssues().count
   const welcomeOn = useBuilder((s) => s.draft.screens.welcome.enabled)
   const moveQuestion = useBuilder((s) => s.moveQuestion)
   const sensors = useSensors(
@@ -199,6 +201,21 @@ export function QuestionList() {
       <h2 className="px-2 pt-1 text-xs font-semibold tracking-wide text-text-muted uppercase">
         Questions <span className="tabular-nums">{questions.length}</span>
       </h2>
+      {logicIssues > 0 && (
+        <div aria-live="polite" className="rounded-2xl bg-warning-soft px-3 py-2.5 text-sm text-warning">
+          <p className="font-medium">
+            {logicIssues === 1 ? 'A logic rule needs' : `${logicIssues} logic rules need`} a look
+          </p>
+          <p className="mt-0.5 text-pretty">Moving or deleting questions changes where rules go.</p>
+          <button
+            type="button"
+            onClick={onOpenLogic}
+            className="mt-1 rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+          >
+            Check logic
+          </button>
+        </div>
+      )}
       <nav aria-label="Form outline" className="-mx-1 flex-1 overflow-y-auto px-1">
         <ScreenItem id="welcome" label="Welcome screen" detail={welcomeOn ? 'On' : 'Off'} />
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>

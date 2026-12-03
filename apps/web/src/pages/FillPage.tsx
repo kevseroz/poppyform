@@ -14,6 +14,7 @@ import {
   type PublicForm,
   type Question,
 } from '@poppyform/shared'
+import { ChevronDownIcon, ChevronUpIcon } from '@/components/icons'
 import { FormTheme } from '@/features/form-view/FormTheme'
 import {
   displayOptions,
@@ -130,7 +131,7 @@ function Message({ title, body }: { title: string; body: string }) {
     <div className="max-w-md">
       <h1 className="text-2xl font-semibold text-balance">{title}</h1>
       <p className="mt-2 text-pretty text-(--f-muted)">{body}</p>
-      <MadeWith className="mt-10" />
+      <MadeWith className="mt-10 flex" />
     </div>
   )
 }
@@ -139,7 +140,7 @@ function MadeWith({ className }: { className?: string }) {
   const link =
     'rounded-(--f-radius-sm) px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent)'
   return (
-    <div className={`flex flex-wrap items-center gap-1 ${className ?? ''}`}>
+    <div className={`flex-wrap items-center gap-1 ${className ?? ''}`}>
       <Link to="/" className={`${link} bg-(--f-text)/6`}>
         Made with Poppyform
       </Link>
@@ -156,12 +157,16 @@ function isTyping(el: EventTarget | null) {
   return el instanceof HTMLInputElement && !['radio', 'checkbox'].includes(el.type)
 }
 
-function Fill({ form }: { form: PublicForm }) {
+/**
+ * preview: the builder's full-screen preview. Same screens and logic, but nothing is sent to
+ * the server or kept in the tab, and it fills its container instead of the whole window.
+ */
+export function Fill({ form, preview = false }: { form: PublicForm; preview?: boolean }) {
   const { questions, screens } = form.content
   const total = questions.length
   const reduceMotion = useReducedMotion()
 
-  const [saved] = useState(() => loadSaved(form))
+  const [saved] = useState(() => (preview ? null : loadSaved(form)))
   const [answers, setAnswers] = useState<Answers>(saved?.answers ?? {})
   const [step, setStep] = useState<Step>(saved?.step ?? (screens.welcome.enabled ? -1 : 0))
   const [history, setHistory] = useState<Step[]>(saved?.history ?? [])
@@ -183,6 +188,7 @@ function Fill({ form }: { form: PublicForm }) {
 
   // Keep progress in this tab until the answers are sent.
   useEffect(() => {
+    if (preview) return
     if (step >= total) {
       sessionStorage.removeItem(storageKey(form.slug))
       return
@@ -200,10 +206,11 @@ function Fill({ form }: { form: PublicForm }) {
     } catch {
       // Private mode or full storage: filling still works, it just won't survive a refresh.
     }
-  }, [answers, step, history, orders, form, total])
+  }, [answers, step, history, orders, form, total, preview])
 
   /** Tell the server someone started (once), so unfinished responses can be counted. */
   const ensureStarted = useCallback(() => {
+    if (preview) return Promise.resolve('preview')
     if (responseId.current) return Promise.resolve(responseId.current)
     starting.current ??= api(`/public/forms/${form.slug}/responses`, {
       method: 'POST',
@@ -220,7 +227,7 @@ function Fill({ form }: { form: PublicForm }) {
         return null
       })
     return starting.current
-  }, [form.slug, form.versionId])
+  }, [form.slug, form.versionId, preview])
 
   const go = useCallback((next: Step, dir: 1 | -1) => {
     window.clearTimeout(advanceTimer.current)
@@ -238,6 +245,7 @@ function Fill({ form }: { form: PublicForm }) {
   )
 
   const submit = useCallback(async () => {
+    if (preview) return go(total, 1)
     setSubmitting(true)
     setBanner(null)
     try {
@@ -269,7 +277,7 @@ function Fill({ form }: { form: PublicForm }) {
     } finally {
       setSubmitting(false)
     }
-  }, [ensureStarted, form.content, form.slug, go, questions, total])
+  }, [ensureStarted, form.content, form.slug, go, questions, total, preview])
 
   const next = useCallback(() => {
     if (step < 0) return forward(0)
@@ -396,7 +404,10 @@ function Fill({ form }: { form: PublicForm }) {
   const offset = reduceMotion ? 0 : 28
 
   return (
-    <FormTheme theme={form.content.theme} className="flex min-h-dvh flex-col">
+    <FormTheme
+      theme={form.content.theme}
+      className={preview ? 'flex h-full flex-col overflow-y-auto' : 'flex min-h-dvh flex-col'}
+    >
       {/* The real progress element is for screen readers; the bar below is what people see. */}
       <progress
         className="sr-only"
@@ -451,7 +462,10 @@ function Fill({ form }: { form: PublicForm }) {
               {step < 0 ? (
                 <WelcomeView screen={screens.welcome} onStart={() => forward(0)} />
               ) : step >= total ? (
-                <ThankYouView screen={screens.thankYou} footer={<MadeWith className="mt-10" />} />
+                <ThankYouView
+                  screen={screens.thankYou}
+                  footer={preview ? undefined : <MadeWith className="mt-10 flex" />}
+                />
               ) : (
                 <QuestionView
                   question={questions[step]!}
@@ -472,7 +486,7 @@ function Fill({ form }: { form: PublicForm }) {
 
       {step >= 0 && step < total && (
         <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2">
-          <MadeWith className="hidden sm:inline-block" />
+          {!preview && <MadeWith className="hidden sm:flex" />}
           <div className="flex overflow-hidden rounded-(--f-radius-sm) bg-(--f-accent) text-(--f-accent-fg)">
             <button
               type="button"
@@ -481,7 +495,7 @@ function Fill({ form }: { form: PublicForm }) {
               onClick={back}
               className="grid size-10 place-items-center disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
             >
-              ↑
+              <ChevronUpIcon />
             </button>
             <button
               type="button"
@@ -490,21 +504,23 @@ function Fill({ form }: { form: PublicForm }) {
               disabled={submitting}
               className="grid size-10 place-items-center border-l border-(--f-accent-fg)/25 disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
             >
-              ↓
+              <ChevronDownIcon />
             </button>
           </div>
         </div>
       )}
 
       {/* Honeypot: hidden from people and screen readers; only bots fill it in. */}
-      <input
-        ref={honeypot}
-        name="website"
-        tabIndex={-1}
-        autoComplete="off"
-        aria-hidden
-        className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
-      />
+      {!preview && (
+        <input
+          ref={honeypot}
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden
+          className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
+        />
+      )}
     </FormTheme>
   )
 }

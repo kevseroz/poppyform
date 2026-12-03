@@ -23,7 +23,7 @@ Forms people enjoy filling in. Build one-question-at-a-time forms and surveys, a
 
 ## Stack
 
-- **Web:** React 19, Vite, TypeScript, Tailwind CSS 4, React Router, TanStack Query, Zustand, dnd-kit, Motion, Recharts
+- **Web:** React 19, Vite, TypeScript, Tailwind CSS 4, React Router, TanStack Query, Zustand, dnd-kit, Motion, Radix Select
 - **API:** Node.js, Express 5, TypeScript, Zod, Prisma 7 with node-postgres
 - **Database:** PostgreSQL on Neon
 - **Shared package:** Zod schemas, the answer checks and the logic engine, used by both the browser and the API

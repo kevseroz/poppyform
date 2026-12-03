@@ -11,6 +11,7 @@ import type {
 import { TEXT_MAX } from '@poppyform/shared'
 import { cn } from '@/lib/cn'
 import { InlineText } from './InlineText'
+import { Loader } from '@/components/ui/Loader'
 
 /** advance: the person picked by clicking or by letter key, so the form may move on. */
 export type AnswerChange = (value: AnswerValue | undefined, opts?: { advance?: boolean }) => void
@@ -591,12 +592,7 @@ export function QuestionView({
           disabled={pending}
           className="flex h-12 min-w-24 items-center justify-center gap-2 rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[opacity,scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent) disabled:opacity-60"
         >
-          {pending && (
-            <span
-              aria-hidden
-              className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
-            />
-          )}
+          {pending && <Loader inline size={16} />}
           {nextLabel}
         </button>
         <span className="hidden text-sm text-(--f-muted) sm:inline">

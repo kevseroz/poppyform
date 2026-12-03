@@ -233,7 +233,29 @@ function RuleRow({
   )
 }
 
-export function LogicPanel() {
+/** A question that splits into two paths: what logic does. */
+function BranchIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <circle cx="6" cy="5" r="2.5" />
+      <circle cx="18" cy="12" r="2.5" />
+      <circle cx="6" cy="19" r="2.5" />
+      <path d="M6 7.5v9" />
+      <path d="M6 9c0 2 1.5 3 4 3h5.5" />
+    </svg>
+  )
+}
+
+export function LogicPanel({ onOpenQuestions }: { onOpenQuestions: () => void }) {
   const draft = useBuilder((s) => s.draft)
   const addRule = useBuilder((s) => s.addRule)
   const { problems, warnings } = useLogicIssues()
@@ -241,11 +263,28 @@ export function LogicPanel() {
 
   if (questions.length < 2) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <p className="font-display text-2xl font-semibold">Logic needs two questions</p>
-        <p className="mt-1.5 text-pretty text-text-muted">
-          Rules send people to a later question based on their answer. Add another question first.
-        </p>
+      <div className="mx-auto max-w-xl px-4 py-12 sm:py-16">
+        <div className="flex flex-col items-center rounded-3xl border border-border bg-surface px-6 py-10 text-center shadow-card sm:px-10">
+          <span
+            aria-hidden
+            className="grid size-12 place-items-center rounded-2xl bg-accent/12 text-accent"
+          >
+            <BranchIcon />
+          </span>
+          <h2 className="mt-5 font-display text-2xl font-semibold text-balance">
+            Logic needs two questions
+          </h2>
+          <p className="mt-2 max-w-sm text-pretty text-text-muted">
+            Rules send people to a later question based on their answer, like skipping “What went
+            wrong?” for happy customers.{' '}
+            {questions.length === 0
+              ? 'Add a couple of questions first.'
+              : 'Add one more question first.'}
+          </p>
+          <Button className="mt-6" onClick={onOpenQuestions}>
+            Go to questions
+          </Button>
+        </div>
       </div>
     )
   }

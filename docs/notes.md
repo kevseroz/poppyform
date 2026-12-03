@@ -397,3 +397,10 @@ What each stage built, why it was built that way, and what else could have been 
 - **Why Radix:** a listbox that's correct for keyboard (arrows, type-to-jump, Esc), focus and screen readers is a lot of edge cases. Radix is unstyled, so the look is ours, and it's widely used and maintained.
 - **Kept native:** the "Dropdown" question that visitors fill in. On phones the system picker (a scroll wheel or sheet) is easier than any custom menu, especially for long lists.
 - **Testing note:** Cypress's synthetic mouse press doesn't carry the pointer details Radix checks, so tests open menus with the keyboard and click the option.
+
+### Brand touches: flower loader, flower themes, landing motion
+
+- **Flower loader:** every spinner is now the Poppyform flower. Its five petals bloom in one by one around the centre, then fade in the same order (one CSS animation, staggered with delays). It uses `currentColor`, so it's terracotta on pages, white inside buttons and the form's own accent on a themed form. With reduced motion it's a still flower.
+- **Six flower themes:** Poppy, Lilac, Rose, Daisy, Lotus and Iris (a second dark theme), making 12. Each one passes the same readability test as the originals (text, hints and the error colour at 4.5:1). The landing page shows six contrasting ones; the Design tab shows all.
+- **Landing motion:** the hero rises in on load in order (headline, text, buttons, preview); sections and cards further down slide up as they scroll into view, staggered. An IntersectionObserver marks each one once. Content is only hidden after the script has run, so it's never stuck invisible, and nothing moves with reduced motion.
+- **Empty Logic tab:** a card explaining what logic does, with a "Go to questions" button.

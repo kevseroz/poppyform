@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, type CSSProperties } from 'react'
 import { Link } from 'react-router'
 import { AppHeader } from '@/components/AppHeader'
 import { SiteFooter } from '@/components/SiteFooter'
 import { useMe } from '@/features/auth/queries'
 import { DemoButton } from '@/features/auth/DemoButton'
+import { useReveal } from '@/lib/useReveal'
 
 // The preview brings the form components and themes; keep them out of the first download.
 const HeroPreview = lazy(() => import('@/features/landing/HeroPreview'))
@@ -50,6 +51,8 @@ const steps = [
 export function Home() {
   const me = useMe()
   const loggedIn = !!me.data
+  const page = useReveal<HTMLElement>()
+  const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
 
   // The free API host sleeps when idle. Knock now, so it's awake by the time someone clicks.
   useEffect(() => {
@@ -59,17 +62,23 @@ export function Home() {
   return (
     <div className="flex min-h-dvh flex-col">
       <AppHeader />
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-24 px-4 pt-8 pb-24 sm:px-6 lg:pt-16">
+      <main
+        ref={page}
+        className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-24 px-4 pt-8 pb-24 sm:px-6 lg:pt-16"
+      >
         <section className="grid items-center gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
           <div className="flex flex-col items-start gap-5">
-            <h1 className="max-w-xl font-display text-5xl leading-[1.05] font-bold tracking-[-0.02em] text-balance sm:text-6xl">
+            <h1
+              style={delay(0)}
+              className="rise-in max-w-xl font-display text-5xl leading-[1.05] font-bold tracking-[-0.02em] text-balance sm:text-6xl"
+            >
               Forms people enjoy filling in.
             </h1>
-            <p className="max-w-md text-lg text-pretty text-text-muted">
+            <p style={delay(90)} className="rise-in max-w-md text-lg text-pretty text-text-muted">
               Build one-question-at-a-time forms with logic and your own look, share a link, and
               read the answers on clear charts.
             </p>
-            <div className="mt-2 flex flex-wrap items-start gap-3">
+            <div style={delay(180)} className="rise-in mt-2 flex flex-wrap items-start gap-3">
               {loggedIn ? (
                 <Link to="/forms" className={primaryLink}>
                   Go to your forms
@@ -84,24 +93,35 @@ export function Home() {
               )}
             </div>
             {!loggedIn && (
-              <p className="text-sm text-text-muted">
+              <p style={delay(260)} className="rise-in text-sm text-text-muted">
                 The demo needs no sign-up. It comes with sample forms and responses and is deleted
                 after 24 hours.
               </p>
             )}
           </div>
-          <Suspense fallback={<div className="h-[29rem] rounded-3xl bg-surface-muted" />}>
-            <HeroPreview />
-          </Suspense>
+          <div style={delay(200)} className="rise-in">
+            <Suspense fallback={<div className="h-[29rem] rounded-3xl bg-surface-muted" />}>
+              <HeroPreview />
+            </Suspense>
+          </div>
         </section>
 
         <section aria-labelledby="features" className="flex flex-col gap-8">
-          <h2 id="features" className="font-display text-3xl font-semibold text-balance">
+          <h2
+            id="features"
+            data-reveal
+            className="font-display text-3xl font-semibold text-balance"
+          >
             Everything a good survey needs
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {features.map((f) => (
-              <li key={f.title} className="rounded-3xl bg-surface p-6 shadow-card">
+            {features.map((f, i) => (
+              <li
+                key={f.title}
+                data-reveal
+                style={delay(i * 90)}
+                className="rounded-3xl bg-surface p-6 shadow-card"
+              >
                 <h3 className="font-display text-lg font-semibold">{f.title}</h3>
                 <p className="mt-2 text-pretty text-text-muted">{f.body}</p>
               </li>
@@ -110,12 +130,12 @@ export function Home() {
         </section>
 
         <section aria-labelledby="how" className="flex flex-col gap-8">
-          <h2 id="how" className="font-display text-3xl font-semibold text-balance">
+          <h2 id="how" data-reveal className="font-display text-3xl font-semibold text-balance">
             How it works
           </h2>
           <ol className="grid gap-8 md:grid-cols-3">
             {steps.map((s, i) => (
-              <li key={s.title} className="flex gap-4">
+              <li key={s.title} data-reveal style={delay(i * 120)} className="flex gap-4">
                 <span
                   aria-hidden
                   className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/12 font-display text-lg font-semibold text-accent"
@@ -132,7 +152,10 @@ export function Home() {
         </section>
 
         {!loggedIn && (
-          <section className="flex flex-col items-center gap-5 rounded-3xl bg-surface px-6 py-14 text-center shadow-card">
+          <section
+            data-reveal
+            className="flex flex-col items-center gap-5 rounded-3xl bg-surface px-6 py-14 text-center shadow-card"
+          >
             <h2 className="max-w-lg font-display text-3xl font-semibold text-balance">
               See it with real data in one click
             </h2>

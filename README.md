@@ -10,7 +10,7 @@ Forms people enjoy filling in. Build one-question-at-a-time forms and surveys, a
 
 - **Builder:** 10 question types, drag to reorder, live desktop/phone preview, autosave with undo and redo.
 - **Logic:** "if the answer is X, go to question 5" rules. They only jump forward, and broken rules block publishing.
-- **Themes:** 6 presets, or your own background, text and accent colors, font, corners and background style. Softer shades are derived and checked for contrast.
+- **Themes:** 12 presets (six named after flowers), or your own background, text and accent colors, font, corners and background style. Softer shades are derived and checked for contrast.
 - **Publishing with versions:** each publish freezes a copy. Edits stay private until you publish again, and every response keeps the version it answered.
 - **Fill page:** one question per screen, keyboard shortcuts, progress along the person's own path, spam honeypot.
 - **Results:** totals, completion rate, median time, a chart per question (NPS included), a searchable response list and CSV export.

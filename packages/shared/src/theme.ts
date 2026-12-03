@@ -96,6 +96,67 @@ export const THEME_PRESETS: { id: string; name: string; theme: Theme }[] = [
       backgroundStyle: 'plain',
     },
   },
+  // Flowers, for Poppyform.
+  {
+    id: 'poppy',
+    name: 'Poppy',
+    theme: {
+      colors: { background: '#fff3ee', text: '#2b1210', accent: '#c7321e' },
+      font: 'bricolage',
+      radius: 'round',
+      backgroundStyle: 'gradient',
+    },
+  },
+  {
+    id: 'lilac',
+    name: 'Lilac',
+    theme: {
+      colors: { background: '#f5f0ff', text: '#251c3d', accent: '#7046c0' },
+      font: 'nunito',
+      radius: 'round',
+      backgroundStyle: 'dots',
+    },
+  },
+  {
+    id: 'rose',
+    name: 'Rose',
+    theme: {
+      colors: { background: '#fdf0f2', text: '#3a1520', accent: '#b8365e' },
+      font: 'fraunces',
+      radius: 'soft',
+      backgroundStyle: 'gradient',
+    },
+  },
+  {
+    id: 'daisy',
+    name: 'Daisy',
+    theme: {
+      colors: { background: '#fffef8', text: '#1f2a1c', accent: '#8f6200' },
+      font: 'figtree',
+      radius: 'round',
+      backgroundStyle: 'dots',
+    },
+  },
+  {
+    id: 'lotus',
+    name: 'Lotus',
+    theme: {
+      colors: { background: '#eef6f3', text: '#16302c', accent: '#bb3f6b' },
+      font: 'nunito',
+      radius: 'soft',
+      backgroundStyle: 'plain',
+    },
+  },
+  {
+    id: 'iris',
+    name: 'Iris',
+    theme: {
+      colors: { background: '#17142b', text: '#ece9f7', accent: '#b29dff' },
+      font: 'fraunces',
+      radius: 'soft',
+      backgroundStyle: 'gradient',
+    },
+  },
   {
     id: 'midnight',
     name: 'Midnight',

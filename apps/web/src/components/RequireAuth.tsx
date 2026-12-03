@@ -1,10 +1,11 @@
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { safeNext, useMe } from '@/features/auth/queries'
+import { Loader } from '@/components/ui/Loader'
 
 function FullPageSpinner() {
   return (
-    <div className="grid min-h-dvh place-items-center" aria-label="Loading">
-      <span className="size-6 animate-spin rounded-full border-2 border-accent border-r-transparent" />
+    <div className="grid min-h-dvh place-items-center">
+      <Loader size={36} />
     </div>
   )
 }

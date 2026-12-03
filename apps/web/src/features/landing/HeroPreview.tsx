@@ -19,10 +19,14 @@ const question: Question = {
   shuffle: false,
 }
 
+/** A few contrasting themes; the Design tab has all of them. */
+const SHOWN = ['bloom', 'poppy', 'lilac', 'sage', 'ocean', 'midnight']
+const presets = SHOWN.map((id) => THEME_PRESETS.find((p) => p.id === id)!)
+
 /** The landing page's live form: the same components as the real fill page. */
 export default function HeroPreview() {
   const [presetId, setPresetId] = useState('bloom')
-  const preset = THEME_PRESETS.find((p) => p.id === presetId) ?? THEME_PRESETS[0]!
+  const preset = presets.find((p) => p.id === presetId) ?? presets[0]!
 
   return (
     <div className="flex flex-col gap-4">
@@ -39,7 +43,7 @@ export default function HeroPreview() {
       </FormTheme>
       <fieldset className="grid grid-cols-3 gap-1.5">
         <legend className="sr-only">Preview theme</legend>
-        {THEME_PRESETS.map((p) => (
+        {presets.map((p) => (
           <button
             key={p.id}
             type="button"

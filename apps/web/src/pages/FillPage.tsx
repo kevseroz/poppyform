@@ -25,6 +25,7 @@ import {
   type AnswerChange,
 } from '@/features/form-view/QuestionView'
 import { api, ApiError } from '@/lib/api'
+import { Loader } from '@/components/ui/Loader'
 
 /** -1 = welcome screen, 0…n-1 = questions, n = thank-you screen. */
 type Step = number
@@ -87,10 +88,7 @@ export function FillPage() {
   if (form.isPending) {
     return (
       <Shell>
-        <span
-          aria-label="Loading"
-          className="size-6 animate-spin rounded-full border-2 border-(--f-accent) border-r-transparent"
-        />
+        <Loader size={36} label="Loading form" className="text-(--f-accent)" />
       </Shell>
     )
   }

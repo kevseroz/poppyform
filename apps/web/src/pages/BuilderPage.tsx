@@ -19,6 +19,7 @@ import { useForm, usePublishForm } from '@/features/forms/queries'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { ApiError } from '@/lib/api'
+import { Loader } from '@/components/ui/Loader'
 
 // Charts (Recharts) load only when the Responses tab is opened.
 const ResultsPanel = lazy(() => import('@/features/results/ResultsPanel'))
@@ -70,8 +71,8 @@ export function BuilderPage() {
 
   if (!form.data || !ready) {
     return (
-      <div className="grid min-h-dvh place-items-center" aria-label="Loading form">
-        <span className="size-6 animate-spin rounded-full border-2 border-accent border-r-transparent" />
+      <div className="grid min-h-dvh place-items-center">
+        <Loader size={36} label="Loading form" />
       </div>
     )
   }
@@ -309,7 +310,7 @@ function Builder({ form }: { form: FormDetail }) {
         </div>
       ) : tab === 'logic' ? (
         <div className="flex-1 overflow-y-auto bg-bg">
-          <LogicPanel />
+          <LogicPanel onOpenQuestions={() => setTab('questions')} />
         </div>
       ) : tab === 'design' ? (
         <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)]">

@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react'
 import { cn } from '@/lib/cn'
+import { Loader } from './Loader'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 type Size = 'sm' | 'md'
@@ -52,12 +53,7 @@ export function Button({
       )}
       {...props}
     >
-      {loading && (
-        <span
-          aria-hidden
-          className="size-3.5 animate-spin rounded-full border-2 border-current border-r-transparent"
-        />
-      )}
+      {loading && <Loader inline size={16} />}
       {children}
     </button>
   )

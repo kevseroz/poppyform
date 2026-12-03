@@ -53,7 +53,7 @@ cookie stays first-party and `SameSite=Lax` keeps working, with no CORS in the w
 
 ## 5. Check it
 
-- Open https://poppyform.com → **Try the demo**. The first click can take up to a minute
+- Open https://www.poppyform.com → **Try the demo**. The first click can take up to a minute
   while Render's free instance wakes up; the button says so.
 - Publish a form, open its link on your phone, submit, and see it under Responses.
 - GitHub → Actions → **Demo cleanup** → **Run workflow** once, to check the secret works.

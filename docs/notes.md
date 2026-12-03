@@ -338,3 +338,18 @@ What each stage built, why it was built that way, and what else could have been 
 - **node-cron inside the API, or Render Cron Jobs:** the first is unreliable on a sleeping instance; the second is a paid feature.
 - **A test database (a Neon branch) for Cypress in CI:** the right next step. Neon branches are copy-on-write, so CI could create one per run and delete it afterwards.
 - **Playwright instead of Cypress:** faster, with more browsers. The plan asked for Cypress, and it's widely used in job descriptions.
+
+### Launch
+
+**What happened**
+
+- **Renamed to Poppyform:** the old name was taken. The domain is `poppyform.com`; `poppyform.com` and `http://` permanently redirect (308) to `https://www.poppyform.com`, which is what Vercel recommends.
+- **Live setup:** GitHub (public repo, CI) → Render (API, Frankfurt, next to the Neon database) → Vercel (website, custom domain). DNS is on Cloudflare: two `CNAME` records, set to "DNS only" so Vercel can issue the HTTPS certificate.
+- **Checked on the live site:** the same Cypress end-to-end test passes against `https://www.poppyform.com`.
+- **Commit emails:** before making the repo public, I rewrote all commits to use GitHub's private no-reply address, so a personal email isn't exposed in the history.
+
+**A deploy bug worth telling**
+
+- The first Vercel build failed with `tsc: command not found`. With the Root Directory set to `apps/web`, Vercel installed only that folder's dependencies, but TypeScript lives in the root `package.json`, so it wasn't there.
+- Fix: `vercel.json` tells Vercel to install and build from the repo root (`cd ../.. && npm ci`, `npm run build`), the same way CI does. I reproduced Vercel's exact commands in a fresh clone before pushing.
+- Lesson: in a monorepo, a hosting platform's "root directory" changes where dependencies are installed, not just where the build runs.

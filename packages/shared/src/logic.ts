@@ -46,12 +46,12 @@ export function operatorsFor(type: QuestionType): OperatorInfo[] {
     case 'number':
     case 'rating':
       return [
-        { operator: 'eq', label: '=', value: 'number' },
-        { operator: 'neq', label: '≠', value: 'number' },
-        { operator: 'lt', label: '<', value: 'number' },
-        { operator: 'lte', label: '≤', value: 'number' },
-        { operator: 'gt', label: '>', value: 'number' },
-        { operator: 'gte', label: '≥', value: 'number' },
+        { operator: 'eq', label: 'is equal to (=)', value: 'number' },
+        { operator: 'neq', label: 'is not equal to (≠)', value: 'number' },
+        { operator: 'lt', label: 'is less than (<)', value: 'number' },
+        { operator: 'lte', label: 'is at most (≤)', value: 'number' },
+        { operator: 'gt', label: 'is more than (>)', value: 'number' },
+        { operator: 'gte', label: 'is at least (≥)', value: 'number' },
         ...presence,
       ]
     case 'short_text':

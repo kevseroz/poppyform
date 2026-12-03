@@ -14,6 +14,9 @@ export default defineConfig({
     viewportHeight: 800,
     video: false,
     retries: { runMode: 1, openMode: 0 },
+    // The tests use the real (free) database, which is sometimes slow to answer.
+    defaultCommandTimeout: 10_000,
+    responseTimeout: 60_000,
     specPattern: 'cypress/e2e/**/*.cy.ts',
     setupNodeEvents(on) {
       // cypress/docs/screenshots.cy.ts names its shots "out:<folder>/<name>": move them there

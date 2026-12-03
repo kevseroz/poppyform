@@ -8,7 +8,7 @@ import type {
   Screens,
   SingleChoiceAnswer,
 } from '@poppyform/shared'
-import { TEXT_MAX } from '@poppyform/shared'
+import { MAX_OPTIONS, TEXT_MAX } from '@poppyform/shared'
 import { cn } from '@/lib/cn'
 import { InlineText } from './InlineText'
 import { Loader } from '@/components/ui/Loader'
@@ -497,6 +497,168 @@ function Answer({
   }
 }
 
+/** Builder editor only: change part of the question (grouped for undo, like the sidebar). */
+export type QuestionEdit = (patch: Partial<Question>, group: string) => void
+
+/** Looks like a field or a choice, but isn't one: the editor doesn't take answers. */
+const staticLine = 'w-full max-w-md border-b-2 border-(--f-line) pb-2 text-xl text-(--f-muted)/70'
+const staticChoice = cn(
+  'flex min-h-12 w-full items-center gap-3 rounded-(--f-radius) px-3',
+  choiceIdle,
+)
+
+function LetterBadge({ index }: { index: number }) {
+  return (
+    <span
+      aria-hidden
+      className="grid size-6 shrink-0 place-items-center rounded-(--f-radius-sm) text-xs font-bold shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--f-accent)_50%,transparent)]"
+    >
+      {letter(index)}
+    </span>
+  )
+}
+
+/**
+ * The answer area in the builder's editor. Everything the owner wrote (placeholders, option
+ * labels, rating labels) can be typed into in place; everything else only shows how it looks.
+ */
+function EditableAnswer({
+  q,
+  onEdit,
+  onAddOption,
+}: {
+  q: Question
+  onEdit: QuestionEdit
+  onAddOption?: () => void
+}) {
+  switch (q.type) {
+    case 'short_text':
+    case 'long_text':
+    case 'email':
+      return (
+        <div className={staticLine}>
+          <InlineText
+            label="Placeholder in editor"
+            value={q.placeholder}
+            placeholder={q.type === 'email' ? 'name@example.com' : 'Type your answer here…'}
+            maxLength={100}
+            onChange={(v) => onEdit({ placeholder: v }, 'placeholder')}
+          />
+        </div>
+      )
+    case 'number':
+      return <div className={cn(staticLine, 'max-w-60')}>Type a number…</div>
+    case 'date':
+      return <div className={cn(staticLine, 'max-w-60')}>dd / mm / yyyy</div>
+    case 'single_choice':
+    case 'multiple_choice':
+    case 'dropdown': {
+      const setLabel = (id: string, label: string) =>
+        onEdit(
+          { options: q.options.map((o) => (o.id === id ? { ...o, label } : o)) },
+          `label:${id}`,
+        )
+      return (
+        <div className="flex max-w-xl flex-col gap-2">
+          {q.type === 'dropdown' && (
+            <p className="text-sm text-(--f-muted)">Options in the dropdown</p>
+          )}
+          {q.options.map((o, i) => (
+            <div key={o.id} className={staticChoice}>
+              {q.type === 'dropdown' ? (
+                <span aria-hidden className="w-6 shrink-0 text-center text-sm text-(--f-muted)">
+                  {i + 1}
+                </span>
+              ) : (
+                <LetterBadge index={i} />
+              )}
+              <InlineText
+                label={`Option ${i + 1} in editor`}
+                value={o.label}
+                placeholder={`Option ${i + 1}`}
+                maxLength={200}
+                onChange={(v) => setLabel(o.id, v)}
+                className="flex-1 py-3"
+              />
+            </div>
+          ))}
+          {'allowOther' in q && q.allowOther && (
+            <div className={staticChoice}>
+              <LetterBadge index={q.options.length} />
+              <span className="flex-1 text-(--f-muted)">Other</span>
+            </div>
+          )}
+          {onAddOption && q.options.length < MAX_OPTIONS && (
+            <button
+              type="button"
+              onClick={onAddOption}
+              className="w-fit rounded-(--f-radius-sm) px-3 py-1.5 text-sm font-medium text-(--f-muted) hover:bg-(--f-accent)/8 hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent)"
+            >
+              + Add option
+            </button>
+          )}
+        </div>
+      )
+    }
+    case 'rating':
+      return (
+        <div className={cn('flex flex-col gap-2', q.scale === 'stars' ? 'max-w-64' : 'max-w-lg')}>
+          {q.scale === 'stars' ? (
+            <div aria-hidden className="flex gap-1 text-3xl leading-none text-(--f-accent)">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <span key={n} className="grid size-12 place-items-center">
+                  ☆
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div aria-hidden className="grid grid-cols-11 gap-1">
+              {Array.from({ length: 11 }, (_, n) => (
+                <span
+                  key={n}
+                  className={cn(
+                    'grid h-11 place-items-center rounded-(--f-radius-sm) text-sm font-semibold tabular-nums',
+                    choiceIdle,
+                  )}
+                >
+                  {n}
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-between gap-4 text-sm text-(--f-muted)">
+            <InlineText
+              label="Low end label in editor"
+              value={q.lowLabel}
+              placeholder="Low end label"
+              maxLength={40}
+              onChange={(v) => onEdit({ lowLabel: v }, 'lowLabel')}
+            />
+            <InlineText
+              label="High end label in editor"
+              value={q.highLabel}
+              placeholder="High end label"
+              maxLength={40}
+              onChange={(v) => onEdit({ highLabel: v }, 'highLabel')}
+              className="text-right"
+            />
+          </div>
+        </div>
+      )
+    case 'yes_no':
+      return (
+        <div className="flex max-w-xs gap-2">
+          {['Yes', 'No'].map((label, i) => (
+            <div key={label} className={staticChoice}>
+              <LetterBadge index={i} />
+              {label}
+            </div>
+          ))}
+        </div>
+      )
+  }
+}
+
 export function QuestionView({
   question,
   number,
@@ -508,6 +670,7 @@ export function QuestionView({
   nextLabel = 'OK',
   pending = false,
   onEdit,
+  onAddOption,
 }: {
   question: Question
   number: number
@@ -518,8 +681,9 @@ export function QuestionView({
   onNext?: () => void
   nextLabel?: string
   pending?: boolean
-  /** Builder preview only: the title and description can be typed into in place. */
-  onEdit?: (field: 'title' | 'description', value: string) => void
+  /** Builder editor only: the owner's text is typed into in place; answers aren't taken. */
+  onEdit?: QuestionEdit
+  onAddOption?: () => void
 }) {
   const errorId = useId()
   const multiLine = question.type === 'long_text'
@@ -531,11 +695,11 @@ export function QuestionView({
       <h2 className="mt-2 text-2xl leading-snug font-semibold text-balance break-words sm:text-3xl">
         {onEdit ? (
           <InlineText
-            label="Question in preview"
+            label="Question in editor"
             value={question.title}
             placeholder="Your question here"
             maxLength={TEXT_MAX}
-            onChange={(v) => onEdit('title', v)}
+            onChange={(v) => onEdit({ title: v }, 'title')}
             suffix={question.required && <span className="text-(--f-accent)"> *</span>}
           />
         ) : (
@@ -553,11 +717,11 @@ export function QuestionView({
       {onEdit ? (
         <InlineText
           multiline
-          label="Description in preview"
+          label="Description in editor"
           value={question.description}
           placeholder="Add a description (optional)"
           maxLength={TEXT_MAX * 2}
-          onChange={(v) => onEdit('description', v)}
+          onChange={(v) => onEdit({ description: v }, 'description')}
           className="mt-2 text-(--f-muted)"
         />
       ) : (
@@ -568,14 +732,18 @@ export function QuestionView({
         )
       )}
       <div className="mt-8">
-        <Answer
-          q={question}
-          value={value}
-          onChange={onChange}
-          order={order}
-          errorId={errorId}
-          invalid={!!error}
-        />
+        {onEdit ? (
+          <EditableAnswer q={question} onEdit={onEdit} onAddOption={onAddOption} />
+        ) : (
+          <Answer
+            q={question}
+            value={value}
+            onChange={onChange}
+            order={order}
+            errorId={errorId}
+            invalid={!!error}
+          />
+        )}
       </div>
       <p id={errorId} role="alert" className="mt-3 min-h-6 text-sm font-medium text-(--f-danger)">
         {error && (
@@ -585,7 +753,8 @@ export function QuestionView({
           </>
         )}
       </p>
-      <div className="mt-4 flex items-center gap-3">
+      {/* In the editor the button is only for looks. */}
+      <div className="mt-4 flex items-center gap-3" inert={onEdit ? true : undefined}>
         <button
           type="button"
           onClick={onNext}
@@ -608,10 +777,12 @@ export function PreviewQuestion({
   question,
   number,
   onEdit,
+  onAddOption,
 }: {
   question: Question
   number: number
-  onEdit?: (field: 'title' | 'description', value: string) => void
+  onEdit?: QuestionEdit
+  onAddOption?: () => void
 }) {
   const [value, setValue] = useState<AnswerValue | undefined>(undefined)
   // Start fresh when the question or its type changes.
@@ -627,12 +798,13 @@ export function PreviewQuestion({
       value={value}
       onChange={(v) => setValue(v)}
       onEdit={onEdit}
+      onAddOption={onAddOption}
     />
   )
 }
 
 /** Builder preview only: a screen's title and description typed into in place. */
-type ScreenEdit = (field: 'title' | 'description', value: string) => void
+type ScreenEdit = (field: 'title' | 'description' | 'buttonLabel', value: string) => void
 
 export function WelcomeView({
   screen,
@@ -648,7 +820,7 @@ export function WelcomeView({
       <h1 className="w-full text-3xl leading-tight font-semibold text-balance sm:text-4xl">
         {onEdit ? (
           <InlineText
-            label="Welcome title in preview"
+            label="Welcome title in editor"
             value={screen.title}
             placeholder="Welcome title"
             maxLength={TEXT_MAX}
@@ -661,7 +833,7 @@ export function WelcomeView({
       {onEdit ? (
         <InlineText
           multiline
-          label="Welcome description in preview"
+          label="Welcome description in editor"
           value={screen.description}
           placeholder="Add a description (optional)"
           maxLength={TEXT_MAX * 2}
@@ -675,13 +847,27 @@ export function WelcomeView({
           </p>
         )
       )}
-      <button
-        type="button"
-        onClick={onStart}
-        className="mt-8 flex h-12 items-center rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent)"
-      >
-        {screen.buttonLabel || 'Start'}
-      </button>
+      {onEdit ? (
+        // Looks like the button; its text is typed into.
+        <span className="mt-8 flex h-12 items-center rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg)">
+          <InlineText
+            inline
+            label="Welcome button text in editor"
+            value={screen.buttonLabel}
+            placeholder="Start"
+            maxLength={40}
+            onChange={(v) => onEdit('buttonLabel', v)}
+          />
+        </span>
+      ) : (
+        <button
+          type="button"
+          onClick={onStart}
+          className="mt-8 flex h-12 items-center rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent)"
+        >
+          {screen.buttonLabel || 'Start'}
+        </button>
+      )}
     </div>
   )
 }
@@ -706,7 +892,7 @@ export function ThankYouView({
       <h1 className="mt-5 w-full text-2xl font-semibold text-balance sm:text-3xl">
         {onEdit ? (
           <InlineText
-            label="Thank-you title in preview"
+            label="Thank-you title in editor"
             value={screen.title}
             placeholder="Thank-you title"
             maxLength={TEXT_MAX}
@@ -720,7 +906,7 @@ export function ThankYouView({
       {onEdit ? (
         <InlineText
           multiline
-          label="Thank-you description in preview"
+          label="Thank-you description in editor"
           value={screen.description}
           placeholder="Add a description (optional)"
           maxLength={TEXT_MAX * 2}

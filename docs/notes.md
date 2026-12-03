@@ -404,3 +404,12 @@ What each stage built, why it was built that way, and what else could have been 
 - **Six flower themes:** Poppy, Lilac, Rose, Daisy, Lotus and Iris (a second dark theme), making 12. Each one passes the same readability test as the originals (text, hints and the error colour at 4.5:1). The landing page shows six contrasting ones; the Design tab shows all.
 - **Landing motion:** the hero rises in on load in order (headline, text, buttons, preview); sections and cards further down slide up as they scroll into view, staggered. An IntersectionObserver marks each one once. Content is only hidden after the script has run, so it's never stuck invisible, and nothing moves with reduced motion.
 - **Empty Logic tab:** a card explaining what logic does, with a "Go to questions" button.
+
+### Editor vs Preview
+
+- **The problem:** the middle panel was called "Preview" but you could type into its title and description, while the placeholder couldn't be edited and the answer box still took answers. Nobody could tell what a click would do.
+- **The rule now: Editor = change it, Preview = try it.** The middle panel is the **Editor**: everything the owner wrote is typed into in place (title, description, placeholder, option labels, rating labels, welcome title/description/button text, thank-you text), and "+ Add option" adds a choice. Answer controls only show the look and take no input; the OK button is `inert`. The **Preview** button opens the full-screen, clickable form.
+- **Design tab:** look-only, since it's about the theme.
+- **How:** one `EditableAnswer` per question type next to the real `Answer`, sharing the same styles, and every edit goes through the same store action as the sidebar, so undo and autosave behave identically.
+- **Logic labels:** number conditions read as words with the symbol in brackets ("is at least (≥)"), since the rule reads as a sentence.
+- **Database waits:** Prisma's default 2 s wait to start a transaction failed demo creation while the free Neon database was slow; it's now 10 s.

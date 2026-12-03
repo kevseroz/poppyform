@@ -336,7 +336,7 @@ function Builder({ form }: { form: FormDetail }) {
             <QuestionList onOpenLogic={() => setTab('logic')} />
           </aside>
           <section
-            aria-label="Preview"
+            aria-label="Editor"
             className="min-h-[32rem] bg-surface-muted lg:overflow-y-auto"
           >
             <Preview onFullScreen={() => setPreviewing(true)} />

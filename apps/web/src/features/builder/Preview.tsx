@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import type { Question } from '@poppyform/shared'
-import { ExpandIcon } from '@/components/icons'
+import { EyeIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { FormTheme } from '@/features/form-view/FormTheme'
 import { PreviewQuestion, ThankYouView, WelcomeView } from '@/features/form-view/QuestionView'
 import { cn } from '@/lib/cn'
+import { newOption } from './factory'
 import { useBuilder } from './store'
 import { TypePicker } from './TypePicker'
 
@@ -73,11 +74,11 @@ export function Preview({
     <div className="flex h-full flex-col p-4 lg:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">Preview</h2>
+          <h2 className="text-sm font-semibold">{design ? 'Preview' : 'Editor'}</h2>
           <p className="text-xs text-pretty text-text-muted">
             {design
               ? 'What people see, with your design.'
-              : 'What people see. Click any text to edit it.'}
+              : 'Click any text to change it. Preview lets you try the form.'}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -100,8 +101,8 @@ export function Preview({
           </fieldset>
           {total > 0 && (
             <Button variant="secondary" size="sm" onClick={onFullScreen}>
-              <ExpandIcon size={15} />
-              Full screen
+              <EyeIcon size={15} />
+              Preview
             </Button>
           )}
         </div>
@@ -130,7 +131,11 @@ export function Preview({
             draft.screens.welcome.enabled ? (
               <WelcomeView
                 screen={draft.screens.welcome}
-                onEdit={(field, value) => updateScreen('welcome', { [field]: value }, field)}
+                onEdit={
+                  design
+                    ? undefined
+                    : (field, value) => updateScreen('welcome', { [field]: value }, field)
+                }
               />
             ) : (
               <p className="text-center text-(--f-muted)">
@@ -140,17 +145,25 @@ export function Preview({
           ) : selected === 'thankYou' ? (
             <ThankYouView
               screen={draft.screens.thankYou}
-              onEdit={(field, value) => updateScreen('thankYou', { [field]: value }, field)}
+              onEdit={
+                design
+                  ? undefined
+                  : (field, value) => updateScreen('thankYou', { [field]: value }, field)
+              }
             />
           ) : question ? (
             <PreviewQuestion
               question={question}
               number={Math.max(1, index + 1)}
-              // The Design tab's sample question isn't part of the form, so it can't be edited.
+              // The Design tab only shows the look; editing happens on the Questions tab.
               onEdit={
-                selected === 'sample'
+                design ? undefined : (patch, group) => updateQuestion(question.id, patch, group)
+              }
+              onAddOption={
+                design || !('options' in question)
                   ? undefined
-                  : (field, value) => updateQuestion(question.id, { [field]: value }, field)
+                  : () =>
+                      updateQuestion(question.id, { options: [...question.options, newOption()] })
               }
             />
           ) : (

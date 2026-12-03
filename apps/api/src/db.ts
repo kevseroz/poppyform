@@ -13,4 +13,7 @@ if (['prefer', 'require', 'verify-ca'].includes(url.searchParams.get('sslmode') 
 // with Neon's pooled connection string is the right driver (not the serverless HTTP one).
 export const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: url.toString() }),
+  // Prisma waits 2 s by default to start a transaction. A free Neon database waking up or
+  // under load can take longer to hand out a connection, which failed demo creation.
+  transactionOptions: { maxWait: 10_000, timeout: 20_000 },
 })

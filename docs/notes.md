@@ -353,3 +353,22 @@ What each stage built, why it was built that way, and what else could have been 
 - The first Vercel build failed with `tsc: command not found`. With the Root Directory set to `apps/web`, Vercel installed only that folder's dependencies, but TypeScript lives in the root `package.json`, so it wasn't there.
 - Fix: `vercel.json` tells Vercel to install and build from the repo root (`cd ../.. && npm ci`, `npm run build`), the same way CI does. I reproduced Vercel's exact commands in a fresh clone before pushing.
 - Lesson: in a monorepo, a hosting platform's "root directory" changes where dependencies are installed, not just where the build runs.
+
+### After launch: product, not portfolio
+
+**What changed**
+
+- **The case study left the app.** It's a story for recruiters, not something a product shows its users. It now lives in `docs/case-study.md`, with its screenshots in `docs/screenshots/`, and the README links to it.
+- **Privacy and Terms pages,** linked from the landing page footer, the sign-up form ("By creating an account you agree to…") and every public form ("Privacy" next to "Made with Poppyform"). Contact: hello@poppyform.com.
+- **Delete account:** in the account menu. A real account types its password again; a demo account doesn't have one. Deleting removes the user row, and the forms, versions, responses and answers go with it through `ON DELETE CASCADE`.
+
+**Why**
+
+- **No consent checkbox for the email:** under GDPR and KVKK, data needed to provide the service (an email to log in) is allowed without consent. What the law does require is telling people what's collected (the Privacy page) and letting them delete it (the delete button). A checkbox is needed only for extras like newsletters or tracking, and there are none.
+- **No cookie banner:** the only cookie is the login session, which is strictly necessary. No analytics.
+- **Password before deleting:** a session left open on a shared computer shouldn't be enough to wipe someone's work. A wrong password returns 400 with a field error, not 401, because the app treats any 401 as "logged out". Wrong guesses share the login rate limit.
+
+**Alternatives**
+
+- **Soft delete (a `deletedAt` column and a grace period):** lets people undo, but the data isn't really gone, which works against the reason for the button. Hard delete is simpler and honest; the dialog says it can't be undone.
+- **Email confirmation before deleting:** safer still, but Poppyform doesn't send email yet.

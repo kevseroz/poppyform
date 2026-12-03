@@ -38,8 +38,12 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Home /> },
       {
-        path: '/case-study',
-        lazy: async () => ({ Component: (await import('@/pages/CaseStudy')).CaseStudy }),
+        path: '/privacy',
+        lazy: async () => ({ Component: (await import('@/pages/Legal')).Privacy }),
+      },
+      {
+        path: '/terms',
+        lazy: async () => ({ Component: (await import('@/pages/Legal')).Terms }),
       },
       {
         path: '/design',

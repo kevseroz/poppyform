@@ -136,13 +136,17 @@ function Message({ title, body }: { title: string; body: string }) {
 }
 
 function MadeWith({ className }: { className?: string }) {
+  const link =
+    'rounded-(--f-radius-sm) px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent)'
   return (
-    <Link
-      to="/"
-      className={`inline-block rounded-(--f-radius-sm) bg-(--f-text)/6 px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent) ${className ?? ''}`}
-    >
-      Made with Poppyform
-    </Link>
+    <div className={`flex flex-wrap items-center gap-1 ${className ?? ''}`}>
+      <Link to="/" className={`${link} bg-(--f-text)/6`}>
+        Made with Poppyform
+      </Link>
+      <Link to="/privacy" className={link}>
+        Privacy
+      </Link>
+    </div>
   )
 }
 

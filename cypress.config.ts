@@ -17,7 +17,7 @@ export default defineConfig({
     specPattern: 'cypress/e2e/**/*.cy.ts',
     setupNodeEvents(on) {
       // cypress/docs/screenshots.cy.ts names its shots "out:<folder>/<name>": move them there
-      // (e.g. apps/web/public/case-study/builder.png) instead of Cypress's own folder.
+      // (e.g. docs/screenshots/builder.png) instead of Cypress's own folder.
       on('after:screenshot', (details) => {
         const name = basename(details.path, '.png').replace(/ \(attempt \d+\)$/, '')
         if (!name.startsWith('out_')) return {}

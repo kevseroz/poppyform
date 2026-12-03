@@ -2,9 +2,9 @@
 
 Forms people enjoy filling in. Build one-question-at-a-time forms and surveys, add logic that skips questions that don't apply, give them your own look, share a link or QR code, and read the answers on clear charts.
 
-**Live:** [www.poppyform.com](https://www.poppyform.com) · **Demo:** one click on the landing page, no sign-up · **Case study:** `/case-study` in the app
+**Live:** [www.poppyform.com](https://www.poppyform.com) · **Demo:** one click on the landing page, no sign-up · **Case study:** [docs/case-study.md](docs/case-study.md)
 
-![The form builder: question list, live preview and settings](apps/web/public/case-study/builder.png)
+![The form builder: question list, live preview and settings](docs/screenshots/builder.png)
 
 ## Features
 
@@ -14,11 +14,12 @@ Forms people enjoy filling in. Build one-question-at-a-time forms and surveys, a
 - **Publishing with versions:** each publish freezes a copy. Edits stay private until you publish again, and every response keeps the version it answered.
 - **Fill page:** one question per screen, keyboard shortcuts, progress along the person's own path, spam honeypot.
 - **Results:** totals, completion rate, median time, a chart per question (NPS included), a searchable response list and CSV export.
+- **Privacy:** no analytics or tracking, a Privacy and Terms page, and owners can delete their account with everything in it.
 - **Demo accounts:** "Try the demo" creates a private account with 4 sample forms and ~300 responses. It is deleted after 24 hours by a nightly job.
 
-| Fill page (phone)                                                | Results                                                              | Themes                                                   |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------- |
-| ![Filling in a form on a phone](docs/screenshots/fill-phone.png) | ![Results with an NPS chart](apps/web/public/case-study/results.png) | ![The Design tab](apps/web/public/case-study/design.png) |
+| Fill page (phone)                                                | Results                                                    | Themes                                         |
+| ---------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------- |
+| ![Filling in a form on a phone](docs/screenshots/fill-phone.png) | ![Results with an NPS chart](docs/screenshots/results.png) | ![The Design tab](docs/screenshots/design.png) |
 
 ## Stack
 
@@ -87,6 +88,7 @@ See [docs/deploy.md](docs/deploy.md): GitHub, then the API on Render (`render.ya
 | `POST /auth/login`                                | Log in                                                                                                       |
 | `POST /auth/logout`                               | Log out                                                                                                      |
 | `GET /auth/me`                                    | The logged-in user                                                                                           |
+| `DELETE /auth/me`                                 | Delete the account and all its forms and responses (asks for the password; demo accounts don't have one)     |
 | `POST /auth/demo`                                 | Create a private demo account with sample data and log in (5 per hour per IP)                                |
 | `GET /forms`                                      | List forms, newest edit first                                                                                |
 | `POST /forms`                                     | Create a form                                                                                                |

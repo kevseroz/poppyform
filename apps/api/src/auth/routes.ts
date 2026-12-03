@@ -1,6 +1,6 @@
 import { Router, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { loginSchema, registerSchema, type User } from '@poppyform/shared'
+import { deleteAccountSchema, loginSchema, registerSchema, type User } from '@poppyform/shared'
 import { prisma } from '../db'
 import { createDemoAccount, deleteExpiredDemos } from '../demo/seed'
 import { Prisma } from '../generated/prisma/client'
@@ -114,4 +114,29 @@ authRouter.get('/me', requireAuth, async (req, res) => {
     throw new HttpError(401, 'Log in to continue.')
   }
   sendUser(res, user)
+})
+
+/**
+ * Delete the account for good: forms, versions, responses and answers go with it
+ * (ON DELETE CASCADE). Real accounts confirm with their password, so a session left open on
+ * a shared computer can't wipe someone's work. A wrong password is a 400, not a 401: a 401
+ * would log the person out. Wrong guesses count toward the same limit as logins.
+ */
+authRouter.delete('/me', requireAuth, limiter(true), async (req, res) => {
+  const { password } = parseBody(deleteAccountSchema, req.body ?? {})
+  const id = currentUserId(req)
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { passwordHash: true, demoExpiresAt: true },
+  })
+  if (!user) {
+    endSession(res)
+    throw new HttpError(401, 'Log in to continue.')
+  }
+  if (!user.demoExpiresAt && !(await checkPassword(password ?? '', user.passwordHash))) {
+    throw new HttpError(400, 'That password is wrong.', { password: ['That password is wrong.'] })
+  }
+  await prisma.user.delete({ where: { id } })
+  endSession(res)
+  res.status(204).end()
 })

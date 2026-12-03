@@ -41,6 +41,19 @@ export function SignupPage() {
       submitLabel="Create account"
       pending={register.isPending}
       onSubmit={submit}
+      note={
+        <>
+          By creating an account you agree to the{' '}
+          <Link to="/terms" className={authLink}>
+            Terms
+          </Link>{' '}
+          and{' '}
+          <Link to="/privacy" className={authLink}>
+            Privacy policy
+          </Link>
+          .
+        </>
+      }
       footer={
         <>
           Already have an account?{' '}

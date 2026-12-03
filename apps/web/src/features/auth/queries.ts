@@ -1,5 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { userSchema, type LoginInput, type RegisterInput, type User } from '@poppyform/shared'
+import {
+  userSchema,
+  type DeleteAccountInput,
+  type LoginInput,
+  type RegisterInput,
+  type User,
+} from '@poppyform/shared'
 import { api, ApiError } from '@/lib/api'
 
 export const meKey = ['me'] as const
@@ -42,6 +48,18 @@ export function useLogout() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: () => api('/auth/logout', { method: 'POST' }),
+    onSuccess: () => {
+      qc.clear()
+      qc.setQueryData(meKey, null)
+    },
+  })
+}
+
+/** Deletes the account and everything in it, then forgets every cached query. */
+export function useDeleteAccount() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (input: DeleteAccountInput) => api('/auth/me', { method: 'DELETE', body: input }),
     onSuccess: () => {
       qc.clear()
       qc.setQueryData(meKey, null)

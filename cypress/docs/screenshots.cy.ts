@@ -1,10 +1,9 @@
 /**
- * Screenshots for the README and the case study page, taken from a fresh demo account.
+ * Screenshots for the README and docs/case-study.md, taken from a fresh demo account.
  * Not part of the test run. Regenerate with: npm run screenshots
  */
-const caseStudy = 'apps/web/public/case-study'
-const shot = (folder: string, name: string) =>
-  cy.screenshot(`out_${folder.replaceAll('/', '__')}__${name}`, {
+const shot = (name: string) =>
+  cy.screenshot(`out_docs__screenshots__${name}`, {
     capture: 'viewport',
     overwrite: true,
   })
@@ -41,32 +40,32 @@ describe('screenshots', () => {
     cy.visit('/')
     cy.findByRole('heading', { name: /What should we build next\?/ })
     cy.wait(300)
-    shot('docs/screenshots', 'landing')
+    shot('landing')
     cy.setCookie('fb_session', session)
     cy.visit('/forms')
     cy.findByText('Customer feedback')
-    shot('docs/screenshots', 'dashboard')
+    shot('dashboard')
   })
 
   it('builder, logic, design and results', () => {
     openForm('Customer feedback')
     cy.findByLabelText('Question')
-    shot(caseStudy, 'builder')
+    shot('builder')
 
     openForm('Customer feedback', 'logic')
     cy.findByRole('heading', { name: 'Logic' })
-    shot(caseStudy, 'logic')
+    shot('logic')
 
     openForm('Product research: what next?', 'design')
     cy.findByRole('heading', { name: /How often do you use Notely\?/ })
     cy.wait(500) // fonts
-    shot(caseStudy, 'design')
+    shot('design')
 
     openForm('Customer feedback', 'responses')
     cy.contains('Completion rate')
     cy.get('.recharts-surface').should('exist')
     cy.wait(800) // chart animation
-    shot(caseStudy, 'results')
+    shot('results')
   })
 
   it('fill page, desktop and phone', () => {
@@ -83,9 +82,9 @@ describe('screenshots', () => {
     cy.findByText('Coffee quality').click()
     cy.findByText('Cosy space').click()
     cy.wait(300)
-    shot(caseStudy, 'fill')
+    shot('fill')
     cy.viewport(390, 844)
     cy.wait(300)
-    shot('docs/screenshots', 'fill-phone')
+    shot('fill-phone')
   })
 })

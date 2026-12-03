@@ -12,6 +12,7 @@ export function AuthLayout({
   pending,
   onSubmit,
   footer,
+  note,
   children,
 }: {
   title: string
@@ -21,6 +22,8 @@ export function AuthLayout({
   pending: boolean
   onSubmit: () => void
   footer: ReactNode
+  /** Small print under the submit button. */
+  note?: ReactNode
   children: ReactNode
 }) {
   function submit(e: FormEvent) {
@@ -57,6 +60,7 @@ export function AuthLayout({
           <Button type="submit" loading={pending} className="mt-2 w-full">
             {submitLabel}
           </Button>
+          {note && <p className="text-center text-xs text-pretty text-text-muted">{note}</p>}
         </form>
 
         <p className="mt-6 text-center text-sm text-text-muted">{footer}</p>

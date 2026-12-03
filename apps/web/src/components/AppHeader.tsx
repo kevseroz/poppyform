@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { DeleteAccountDialog } from '@/features/auth/DeleteAccountDialog'
 import { useLogout, useMe } from '@/features/auth/queries'
 import { DemoBanner } from './DemoBanner'
 import { Logo } from './Logo'
@@ -13,6 +15,7 @@ export function AppHeader() {
   const logout = useLogout()
   const navigate = useNavigate()
   const user = me.data
+  const [deleting, setDeleting] = useState(false)
 
   return (
     <>
@@ -26,9 +29,6 @@ export function AppHeader() {
           <Logo />
         </Link>
         <div className="flex items-center gap-1">
-          <Link to="/case-study" className={navLink}>
-            Case study
-          </Link>
           {me.isSuccess && !user && (
             <Link to="/login" className={navLink}>
               Log in
@@ -45,6 +45,7 @@ export function AppHeader() {
                   label: logout.isPending ? 'Logging out…' : 'Log out',
                   onSelect: () => logout.mutate(undefined, { onSuccess: () => navigate('/login') }),
                 },
+                { label: 'Delete account', danger: true, onSelect: () => setDeleting(true) },
               ]}
             >
               <span
@@ -60,6 +61,9 @@ export function AppHeader() {
           )}
         </div>
       </header>
+      {user && (
+        <DeleteAccountDialog user={user} open={deleting} onClose={() => setDeleting(false)} />
+      )}
     </>
   )
 }

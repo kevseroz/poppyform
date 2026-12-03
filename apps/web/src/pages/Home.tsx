@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Link } from 'react-router'
 import { AppHeader } from '@/components/AppHeader'
+import { SiteFooter } from '@/components/SiteFooter'
 import { useMe } from '@/features/auth/queries'
 import { DemoButton } from '@/features/auth/DemoButton'
 
@@ -142,17 +143,7 @@ export function Home() {
           </section>
         )}
       </main>
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-text-muted sm:px-6">
-          <p>Poppyform, a portfolio project.</p>
-          <Link
-            to="/case-study"
-            className="rounded-sm font-medium text-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Read the case study
-          </Link>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
   )
 }

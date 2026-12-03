@@ -1,5 +1,5 @@
 {
-  "name": "formbloom",
+  "name": "poppyform",
   "private": true,
   "type": "module",
   "workspaces": [
@@ -7,8 +7,8 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w @formbloom/api\" \"npm run dev -w @formbloom/web\"",
-    "build": "npm run build -w @formbloom/web",
+    "dev": "concurrently -n api,web -c blue,magenta \"npm run dev -w @poppyform/api\" \"npm run dev -w @poppyform/web\"",
+    "build": "npm run build -w @poppyform/web",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "oxlint",
     "format": "prettier --write .",

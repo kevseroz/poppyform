@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { THEME_PRESETS, type Question } from '@formbloom/shared'
+import { THEME_PRESETS, type Question } from '@poppyform/shared'
 import { FormTheme } from '@/features/form-view/FormTheme'
 import { PreviewQuestion } from '@/features/form-view/QuestionView'
 import { cn } from '@/lib/cn'

@@ -7,7 +7,7 @@ import {
   type QuestionType,
   type Rule,
   type ValueKind,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 
 const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
 

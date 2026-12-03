@@ -13,7 +13,7 @@ import {
   type Answers,
   type PublicForm,
   type Question,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { FormTheme } from '@/features/form-view/FormTheme'
 import {
   displayOptions,
@@ -38,7 +38,7 @@ type Saved = {
   orders: Record<string, string[]>
 }
 
-const storageKey = (slug: string) => `formbloom:fill:${slug}`
+const storageKey = (slug: string) => `poppyform:fill:${slug}`
 
 /** Answers survive a refresh of this tab. sessionStorage is per tab and gone when it closes. */
 function loadSaved(form: PublicForm): Saved | null {
@@ -141,7 +141,7 @@ function MadeWith({ className }: { className?: string }) {
       to="/"
       className={`inline-block rounded-(--f-radius-sm) bg-(--f-text)/6 px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent) ${className ?? ''}`}
     >
-      Made with Formbloom
+      Made with Poppyform
     </Link>
   )
 }

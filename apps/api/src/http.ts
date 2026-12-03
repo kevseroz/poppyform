@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import { z } from 'zod'
-import type { ApiErrorBody } from '@formbloom/shared'
+import type { ApiErrorBody } from '@poppyform/shared'
 import { Prisma } from './generated/prisma/client'
 
 export class HttpError extends Error {

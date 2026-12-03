@@ -3,7 +3,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://formbloom-api.onrender.com/:path*"
+      "destination": "https://poppyform-api.onrender.com/:path*"
     },
     { "source": "/(.*)", "destination": "/index.html" }
   ],

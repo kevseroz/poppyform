@@ -1,6 +1,6 @@
 import { Router, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { loginSchema, registerSchema, type User } from '@formbloom/shared'
+import { loginSchema, registerSchema, type User } from '@poppyform/shared'
 import { prisma } from '../db'
 import { createDemoAccount, deleteExpiredDemos } from '../demo/seed'
 import { Prisma } from '../generated/prisma/client'

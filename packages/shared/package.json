@@ -1,5 +1,5 @@
 {
-  "name": "@formbloom/shared",
+  "name": "@poppyform/shared",
   "private": true,
   "type": "module",
   "exports": {

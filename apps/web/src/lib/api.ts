@@ -1,4 +1,4 @@
-import { apiErrorSchema, type ApiErrorBody } from '@formbloom/shared'
+import { apiErrorSchema, type ApiErrorBody } from '@poppyform/shared'
 
 const baseUrl = import.meta.env.VITE_API_URL ?? '/api'
 

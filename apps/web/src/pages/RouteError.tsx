@@ -16,7 +16,7 @@ export function RouteError() {
     <main className="grid min-h-dvh place-items-center px-6 text-center">
       <div className="max-w-md">
         <h1 className="font-display text-3xl font-bold text-balance">
-          {stale ? 'Formbloom was just updated' : 'Something broke on this page'}
+          {stale ? 'Poppyform was just updated' : 'Something broke on this page'}
         </h1>
         <p className="mt-2 text-pretty text-text-muted">
           {stale

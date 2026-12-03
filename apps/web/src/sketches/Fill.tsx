@@ -110,7 +110,7 @@ export function Fill() {
           <div className="absolute right-4 bottom-4 flex items-center gap-2">
             <N n={5} />
             <span className="rounded-lg bg-(--f-text)/8 px-2.5 py-1.5 text-xs font-medium">
-              Made with Formbloom
+              Made with Poppyform
             </span>
             <span className="flex overflow-hidden rounded-lg bg-(--f-accent) text-(--f-accent-fg)">
               <span className="grid size-8 place-items-center" aria-label="Previous question">
@@ -164,7 +164,7 @@ export function Fill() {
               Your answers were sent. You can close this tab.
             </p>
             <span className="mt-8 flex items-center gap-2 text-sm font-medium">
-              Make your own form with Formbloom → <N n={8} />
+              Make your own form with Poppyform → <N n={8} />
             </span>
           </div>
         </Frame>
@@ -176,11 +176,11 @@ export function Fill() {
           'One question per screen. On Next, the old question moves up and fades out and the new one comes in from below (about 250 ms). With reduced motion it is a quick fade.',
           'Keyboard: A/B/C… picks an option, the arrow keys move between options, Tab works as usual. Clicking an option in a single-choice question moves on by itself after a short pause.',
           'Enter moves on from any question except long text, where Enter adds a new line and Cmd/Ctrl+Enter moves on.',
-          'Up/down buttons go back and forward. Going back keeps the answers. A small badge links to Formbloom (it can be hidden later).',
+          'Up/down buttons go back and forward. Going back keeps the answers. A small badge links to Poppyform (it can be hidden later).',
           'Errors appear under the field in plain words, with an icon as well as color. The server checks the same rules again when the form is sent.',
           'On phones the OK button stays above the keyboard and the home-indicator area. Text inputs are 16px or larger so iOS doesn’t zoom in, and email fields open the email keyboard.',
           'The thank-you screen uses the text from the builder. Answers are sent once, before this screen appears, and a failed send can be retried here.',
-          'Everything here uses the form’s own theme (colors, font, corner radius, background image), set through CSS variables. The Formbloom look only shows in the badge.',
+          'Everything here uses the form’s own theme (colors, font, corner radius, background image), set through CSS variables. The Poppyform look only shows in the badge.',
         ]}
       />
     </div>

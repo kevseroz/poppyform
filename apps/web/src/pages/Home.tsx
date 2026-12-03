@@ -144,7 +144,7 @@ export function Home() {
       </main>
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-text-muted sm:px-6">
-          <p>Formbloom, a portfolio project.</p>
+          <p>Poppyform, a portfolio project.</p>
           <Link
             to="/case-study"
             className="rounded-sm font-medium text-text underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"

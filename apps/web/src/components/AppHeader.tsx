@@ -20,7 +20,7 @@ export function AppHeader() {
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           to={user ? '/forms' : '/'}
-          aria-label={user ? 'Formbloom, your forms' : 'Formbloom home'}
+          aria-label={user ? 'Poppyform, your forms' : 'Poppyform home'}
           className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <Logo />

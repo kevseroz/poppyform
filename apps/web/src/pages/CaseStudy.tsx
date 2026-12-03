@@ -80,7 +80,7 @@ export function CaseStudy() {
         <header className="flex flex-col gap-4">
           <p className="text-sm font-semibold tracking-wide text-accent uppercase">Case study</p>
           <h1 className="font-display text-4xl leading-tight font-bold tracking-[-0.02em] text-balance sm:text-5xl">
-            Formbloom: forms people enjoy filling in
+            Poppyform: forms people enjoy filling in
           </h1>
           <p className="text-lg text-pretty text-text-muted">
             A form and survey builder, designed and built end to end: product decisions, interface,
@@ -211,7 +211,7 @@ export function CaseStudy() {
             to="/"
             className="inline-flex h-11 items-center rounded-full bg-accent px-5 font-semibold text-accent-fg transition-[background-color,scale] duration-150 ease-out hover:bg-accent-hover active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Open Formbloom
+            Open Poppyform
           </Link>
         </div>
       </main>

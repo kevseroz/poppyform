@@ -8,7 +8,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { QuestionSummary } from '@formbloom/shared'
+import type { QuestionSummary } from '@poppyform/shared'
 
 /*
  * Chart rules (dataviz skill): one series → one colour and no legend box; bars ≤ 24px thick

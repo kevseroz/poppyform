@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { defaultTheme, type FormStatus, type FormSummary } from '@formbloom/shared'
+import { defaultTheme, type FormStatus, type FormSummary } from '@poppyform/shared'
 import { AppHeader } from '@/components/AppHeader'
 import { LogoMark } from '@/components/Logo'
 import { Badge } from '@/components/ui/Badge'

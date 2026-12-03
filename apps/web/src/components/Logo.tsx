@@ -22,7 +22,7 @@ export function Logo() {
   return (
     <span className="flex items-center gap-2 font-display text-lg font-semibold">
       <LogoMark />
-      Formbloom
+      Poppyform
     </span>
   )
 }

@@ -35,7 +35,7 @@ model Form {
   ownerId            String        @db.Uuid
   owner              User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   title              String        @default("Untitled form")
-  /// Public link code (formbloom.app/f/<slug>). Random, so renaming never breaks a shared link.
+  /// Public link code (poppyform.com/f/<slug>). Random, so renaming never breaks a shared link.
   slug               String        @unique
   status             FormStatus    @default(draft)
   /// Questions and logic rules, validated by the Zod schemas in packages/shared.

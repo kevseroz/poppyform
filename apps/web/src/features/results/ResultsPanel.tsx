@@ -7,7 +7,7 @@ import {
   type Range,
   type ResponseRow,
   type ResultColumn,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { publicUrl } from '@/features/builder/SharePanel'
 import { cn } from '@/lib/cn'

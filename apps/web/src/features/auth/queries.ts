@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { userSchema, type LoginInput, type RegisterInput, type User } from '@formbloom/shared'
+import { userSchema, type LoginInput, type RegisterInput, type User } from '@poppyform/shared'
 import { api, ApiError } from '@/lib/api'
 
 export const meKey = ['me'] as const

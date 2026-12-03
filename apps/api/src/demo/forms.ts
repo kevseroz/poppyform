@@ -7,7 +7,7 @@ import {
   type QuestionOf,
   type Rule,
   type Theme,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import type { Rng } from './rng'
 
 /**

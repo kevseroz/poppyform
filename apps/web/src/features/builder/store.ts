@@ -9,7 +9,7 @@ import {
   type Rule,
   type Screens,
   type Theme,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { cloneQuestion, newQuestion, newRule } from './factory'
 
 export type ThemePatch = Partial<Omit<Theme, 'colors'>> & { colors?: Partial<Theme['colors']> }

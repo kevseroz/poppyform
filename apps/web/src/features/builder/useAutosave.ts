@@ -5,7 +5,7 @@ import {
   formSummarySchema,
   type DraftContent,
   type FormDetail,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { formKeys } from '@/features/forms/queries'
 import { api, ApiError } from '@/lib/api'
 import { builderStore } from './store'

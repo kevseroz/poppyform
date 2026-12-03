@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormDetail } from '@formbloom/shared'
+import type { FormDetail } from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { useUnpublishForm } from '@/features/forms/queries'
 import { timeAgo } from '@/lib/time'
@@ -73,7 +73,7 @@ export function SharePanel({
       {live && (
         <section className="flex flex-col gap-3">
           <h3 className="text-sm font-medium">QR code</h3>
-          <QrCode url={url} fileName={`formbloom-${form.slug}`} />
+          <QrCode url={url} fileName={`poppyform-${form.slug}`} />
         </section>
       )}
 

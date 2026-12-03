@@ -5,7 +5,7 @@ import {
   type CreateFormInput,
   type FormDetail,
   type UpdateFormInput,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { api } from '@/lib/api'
 
 export const formKeys = {

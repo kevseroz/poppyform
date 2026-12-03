@@ -3,7 +3,7 @@ import {
   type Question,
   type QuestionOf,
   type QuestionType,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Select'

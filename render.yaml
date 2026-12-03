@@ -2,7 +2,7 @@
 # The database is Neon (not on Render); the website is on Vercel. See docs/deploy.md.
 services:
   - type: web
-    name: formbloom-api
+    name: poppyform-api
     runtime: node
     plan: free
     region: frankfurt # same region as the Neon database (eu-central-1)
@@ -28,5 +28,5 @@ services:
         sync: false
       - key: DATABASE_URL_UNPOOLED # Neon direct connection string, for migrations
         sync: false
-      - key: CORS_ORIGIN # the Vercel URL, e.g. https://formbloom.vercel.app
+      - key: CORS_ORIGIN # https://poppyform.com,https://www.poppyform.com
         sync: false

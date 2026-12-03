@@ -8,7 +8,7 @@ import {
   THEME_PRESETS,
   themeProblems,
   type Theme,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { Select } from '@/components/ui/Select'
 import { fontFamily, loadThemeFont, themeStyle } from '@/features/form-view/themeStyle'
 import { cn } from '@/lib/cn'

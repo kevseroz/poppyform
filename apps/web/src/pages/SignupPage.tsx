@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { PASSWORD_MIN, registerSchema } from '@formbloom/shared'
+import { PASSWORD_MIN, registerSchema } from '@poppyform/shared'
 import { Input } from '@/components/ui/Input'
 import { AuthLayout, authLink } from '@/features/auth/AuthLayout'
 import { apiFieldErrors, zodFieldErrors, type FieldErrors } from '@/features/auth/fieldErrors'

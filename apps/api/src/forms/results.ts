@@ -13,7 +13,7 @@ import {
   type Range,
   type ResultColumn,
   type ResponsesPage,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { currentUserId } from '../auth/requireAuth'
 import { prisma } from '../db'
 import { Prisma } from '../generated/prisma/client'

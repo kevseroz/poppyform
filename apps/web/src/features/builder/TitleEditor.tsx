@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FORM_TITLE_MAX, type FormDetail } from '@formbloom/shared'
+import { FORM_TITLE_MAX, type FormDetail } from '@poppyform/shared'
 import { useUpdateForm } from '@/features/forms/queries'
 import { ApiError } from '@/lib/api'
 

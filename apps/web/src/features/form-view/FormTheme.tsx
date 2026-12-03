@@ -1,5 +1,5 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
-import { defaultTheme, type Theme } from '@formbloom/shared'
+import { defaultTheme, type Theme } from '@poppyform/shared'
 import { cn } from '@/lib/cn'
 import { loadThemeFont, themeStyle } from './themeStyle'
 

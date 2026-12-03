@@ -8,7 +8,7 @@ import {
   type Question,
   type Rule,
   type RuleOperator,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { defaultRuleValue } from './factory'

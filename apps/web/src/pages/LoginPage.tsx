@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { loginSchema } from '@formbloom/shared'
+import { loginSchema } from '@poppyform/shared'
 import { Input } from '@/components/ui/Input'
 import { AuthLayout, authLink } from '@/features/auth/AuthLayout'
 import { apiFieldErrors, zodFieldErrors, type FieldErrors } from '@/features/auth/fieldErrors'
@@ -42,7 +42,7 @@ export function LoginPage() {
       onSubmit={submit}
       footer={
         <>
-          New to Formbloom?{' '}
+          New to Poppyform?{' '}
           <Link
             to={`/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}
             className={authLink}

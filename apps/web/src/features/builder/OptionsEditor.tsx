@@ -15,7 +15,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { MAX_OPTIONS, type Option } from '@formbloom/shared'
+import { MAX_OPTIONS, type Option } from '@poppyform/shared'
 import { cn } from '@/lib/cn'
 import { newOption } from './factory'
 import { HandleIcon } from './Handle'

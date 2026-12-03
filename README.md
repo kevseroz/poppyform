@@ -1,8 +1,8 @@
-# Formbloom
+# Poppyform
 
 Forms people enjoy filling in. Build one-question-at-a-time forms and surveys, add logic that skips questions that don't apply, give them your own look, share a link or QR code, and read the answers on clear charts.
 
-**Live:** _link coming after deploy_ · **Demo:** one click on the landing page, no sign-up · **Case study:** `/case-study` in the app
+**Live:** [poppyform.com](https://poppyform.com) · **Demo:** one click on the landing page, no sign-up · **Case study:** `/case-study` in the app
 
 ![The form builder: question list, live preview and settings](apps/web/public/case-study/builder.png)
 

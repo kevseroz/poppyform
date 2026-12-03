@@ -1,4 +1,4 @@
-import { QUESTION_TYPES, type QuestionType } from '@formbloom/shared'
+import { QUESTION_TYPES, type QuestionType } from '@poppyform/shared'
 import { cn } from '@/lib/cn'
 
 export function TypePicker({

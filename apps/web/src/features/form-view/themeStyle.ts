@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react'
-import { deriveColors, luminance, type Theme, type ThemeFont } from '@formbloom/shared'
+import { deriveColors, luminance, type Theme, type ThemeFont } from '@poppyform/shared'
 
 /**
  * Applies a form's theme as --f-* CSS variables. Everything inside (questions, buttons,

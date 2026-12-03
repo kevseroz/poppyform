@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import type { FormDetail } from '@formbloom/shared'
+import type { FormDetail } from '@poppyform/shared'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Badge } from '@/components/ui/Badge'
 import { DesignPanel } from '@/features/builder/DesignPanel'

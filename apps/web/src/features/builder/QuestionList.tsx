@@ -15,7 +15,7 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useId, useRef, useState } from 'react'
-import { MAX_QUESTIONS, questionTypeLabel, type Question } from '@formbloom/shared'
+import { MAX_QUESTIONS, questionTypeLabel, type Question } from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { HandleIcon } from './Handle'

@@ -7,7 +7,7 @@ import type {
   QuestionOf,
   Screens,
   SingleChoiceAnswer,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { cn } from '@/lib/cn'
 
 /** advance: the person picked by clicking or by letter key, so the form may move on. */

@@ -11,7 +11,7 @@ import {
   updateFormSchema,
   type FormDetail,
   type FormSummary,
-} from '@formbloom/shared'
+} from '@poppyform/shared'
 import { currentUserId, requireAuth } from '../auth/requireAuth'
 import { prisma } from '../db'
 import { Prisma } from '../generated/prisma/client'

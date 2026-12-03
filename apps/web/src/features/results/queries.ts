@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { formResultsSummarySchema, responsesPageSchema, type Range } from '@formbloom/shared'
+import { formResultsSummarySchema, responsesPageSchema, type Range } from '@poppyform/shared'
 import { api } from '@/lib/api'
 
 export const resultsKeys = {

@@ -36,7 +36,7 @@ export function AuthLayout({
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 pb-24">
         <Link
           to="/"
-          aria-label="Formbloom home"
+          aria-label="Poppyform home"
           className="w-fit rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <LogoMark size={36} />

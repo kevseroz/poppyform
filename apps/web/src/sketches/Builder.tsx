@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/Input'
 import { N, Notes } from './Note'
 
 const questions = [
-  { type: 'Welcome', title: 'Help us make Formbloom better' },
+  { type: 'Welcome', title: 'Help us make Poppyform better' },
   { type: 'NPS', title: 'How likely are you to recommend us to a friend?' },
   { type: 'Single choice', title: 'How did you hear about us?' },
   { type: 'Rating', title: 'How easy was it to build your first form?' },

@@ -13,7 +13,7 @@ import { publicUrl } from '@/features/builder/SharePanel'
 import { cn } from '@/lib/cn'
 import { timeAgo } from '@/lib/time'
 import { Dropdown } from '@/components/ui/Select'
-import { ChoiceBars, NpsColumns, StarBars } from './charts'
+import { ChoiceChart, NpsChart, StarChart, StatCard } from './charts'
 import {
   csvUrl,
   PAGE_SIZE,
@@ -101,19 +101,18 @@ export default function ResultsPanel({ form }: { form: FormDetail }) {
 // Summary
 // ---------------------------------------------------------------------------------------
 
-function Stat({ label, value, hint }: { label: string; value: string; hint?: string }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl bg-surface-muted p-4">
       <p className="text-sm text-text-muted">{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-text-muted">{hint}</p>}
     </div>
   )
 }
 
 function Card({ q, children }: { q: QuestionSummary; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 sm:p-6">
+    <section className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 shadow-card sm:p-6">
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
@@ -167,62 +166,12 @@ function QuestionResult({ q }: { q: QuestionSummary }) {
     case 'yes_no':
       return (
         <Card q={q}>
-          <ChoiceBars q={q} />
+          <ChoiceChart q={q} />
           <Latest q={q} />
         </Card>
       )
     case 'rating':
-      return (
-        <Card q={q}>
-          <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
-            {q.scale === 'nps' && q.nps ? (
-              <div>
-                <p className="font-display text-5xl font-bold tabular-nums">
-                  {q.nps.score > 0 ? `+${q.nps.score}` : q.nps.score}
-                </p>
-                <p className="text-sm text-text-muted">NPS score</p>
-              </div>
-            ) : (
-              q.numbers && (
-                <div>
-                  <p className="font-display text-5xl font-bold tabular-nums">
-                    {fmt(q.numbers.average)}
-                  </p>
-                  <p className="text-sm text-text-muted">average out of 5</p>
-                </div>
-              )
-            )}
-            <div className="min-w-[16rem] flex-1">
-              {q.scale === 'nps' ? <NpsColumns q={q} /> : <StarBars q={q} />}
-            </div>
-          </div>
-          {q.scale === 'nps' && q.nps && (
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-text-muted">
-              {(
-                [
-                  ['promoter', 'Promoters (9–10)', q.nps.promoters],
-                  ['passive', 'Passives (7–8)', q.nps.passives],
-                  ['detractor', 'Detractors (0–6)', q.nps.detractors],
-                ] as const
-              ).map(([key, label, n]) => (
-                <li key={key} className="flex items-center gap-2">
-                  <span
-                    aria-hidden
-                    className="size-2.5 rounded-sm"
-                    style={{ background: `var(--nps-${key})` }}
-                  />
-                  <span>
-                    <span className="font-semibold text-text tabular-nums">
-                      {Math.round((n / q.answered) * 100)}%
-                    </span>{' '}
-                    {label}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      )
+      return <Card q={q}>{q.scale === 'nps' ? <NpsChart q={q} /> : <StarChart q={q} />}</Card>
     case 'number':
       return (
         <Card q={q}>
@@ -240,7 +189,7 @@ function QuestionResult({ q }: { q: QuestionSummary }) {
       return (
         <Card q={q}>
           <p className="text-sm font-medium">Most picked dates</p>
-          <ChoiceBars q={q} />
+          <ChoiceChart q={q} />
         </Card>
       )
     case 'short_text':
@@ -321,16 +270,31 @@ function SummaryView({ form, range }: { form: FormDetail; range: Range }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Stat label="Responses" value={totals.completed.toLocaleString('en-US')} />
-        <Stat
+        <StatCard
+          icon="responses"
+          color="var(--series-1)"
+          label="Responses"
+          value={totals.completed.toLocaleString('en-US')}
+        />
+        <StatCard
+          icon="rate"
+          color="var(--series-3)"
           label="Completion rate"
           value={
             totals.completionRate === null ? '–' : `${Math.round(totals.completionRate * 100)}%`
           }
           hint={`${totals.completed} of ${totals.started} who started`}
         />
-        <Stat label="Typical time" value={duration(totals.medianSeconds)} hint="median" />
-        <Stat
+        <StatCard
+          icon="time"
+          color="var(--series-7)"
+          label="Typical time"
+          value={duration(totals.medianSeconds)}
+          hint="median"
+        />
+        <StatCard
+          icon="latest"
+          color="var(--series-2)"
           label="Latest response"
           value={totals.lastCompletedAt ? timeAgo(totals.lastCompletedAt) : '–'}
         />
@@ -362,6 +326,75 @@ function useDebounced<T>(value: T, ms: number) {
     return () => window.clearTimeout(t)
   }, [value, ms])
   return debounced
+}
+
+/**
+ * The table's scrolling frame. When columns run past the right edge, a soft fade there
+ * shows there's more to scroll to, instead of text that looks cut off.
+ */
+function TableFrame({ dim, children }: { dim: boolean; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [more, setMore] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const check = () => setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 4)
+    check()
+    el.addEventListener('scroll', check, { passive: true })
+    const observer = new ResizeObserver(check)
+    observer.observe(el)
+    return () => {
+      el.removeEventListener('scroll', check)
+      observer.disconnect()
+    }
+  }, [])
+  return (
+    <div className={cn('relative', dim && 'opacity-60')}>
+      <div
+        ref={ref}
+        className="overflow-x-auto rounded-3xl border border-border bg-surface shadow-card"
+      >
+        {children}
+      </div>
+      <div
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute inset-y-px right-px w-16 rounded-r-3xl bg-linear-to-l from-surface to-transparent transition-opacity duration-200',
+          more ? 'opacity-100' : 'opacity-0',
+        )}
+      />
+    </div>
+  )
+}
+
+/** One answer in the table: choices from a multiple-choice question as small tags. */
+function Cell({ column, value }: { column: ResultColumn; value: string | undefined }) {
+  if (!value) return <span className="text-text-muted">–</span>
+  if (column.type === 'multiple_choice') {
+    const picks = value.split('; ')
+    return (
+      <span className="flex flex-wrap gap-1" title={value}>
+        {picks.slice(0, 3).map((p, i) => (
+          <span
+            key={i}
+            className="rounded-full bg-accent/10 px-2 py-0.5 text-xs font-medium text-text"
+          >
+            {p}
+          </span>
+        ))}
+        {picks.length > 3 && (
+          <span className="rounded-full px-1.5 py-0.5 text-xs text-text-muted">
+            +{picks.length - 3}
+          </span>
+        )}
+      </span>
+    )
+  }
+  return (
+    <span className="line-clamp-3 break-words text-pretty" title={value}>
+      {value}
+    </span>
+  )
 }
 
 function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
@@ -424,29 +457,29 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
         </p>
       ) : (
         <>
-          <div
-            className={cn(
-              'overflow-x-auto rounded-3xl border border-border bg-surface',
-              data.isPlaceholderData && 'opacity-60',
-            )}
-          >
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border text-xs font-semibold tracking-wide text-text-muted uppercase">
-                <tr>
-                  <th scope="col" className="sticky left-0 bg-surface px-4 py-3 whitespace-nowrap">
+          <TableFrame dim={data.isPlaceholderData}>
+            <table className="w-full border-separate border-spacing-0 text-left text-sm">
+              <thead>
+                <tr className="text-xs font-semibold tracking-wide text-text-muted">
+                  <th
+                    scope="col"
+                    className="sticky left-0 z-10 border-b border-border bg-surface-muted px-5 py-3.5 whitespace-nowrap uppercase shadow-[1px_0_0_var(--border)]"
+                  >
                     Submitted
                   </th>
                   {columns.map((c) => (
                     <th
                       key={c.id}
                       scope="col"
-                      className="max-w-56 min-w-40 px-4 py-3 align-bottom font-semibold normal-case"
+                      className={cn(
+                        'max-w-72 border-b border-border bg-surface-muted px-5 py-3.5 align-bottom',
+                        // Room for a few tags side by side.
+                        c.type === 'multiple_choice' ? 'min-w-64' : 'min-w-44',
+                      )}
                     >
-                      <span className="line-clamp-2 tracking-normal" title={c.title}>
+                      <span className="line-clamp-2 text-pretty" title={c.title}>
                         {c.title || 'Untitled question'}
-                        {c.removed && (
-                          <span className="font-normal text-text-muted"> (removed)</span>
-                        )}
+                        {c.removed && <span className="font-normal"> (removed)</span>}
                       </span>
                     </th>
                   ))}
@@ -456,16 +489,21 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                 {items.map((row) => (
                   <tr
                     key={row.id}
-                    className="border-b border-border last:border-b-0 hover:bg-surface-muted/60"
+                    // The whole row opens the response; the date button is the keyboard way in.
+                    onClick={() => setOpen(row)}
+                    className="group cursor-pointer"
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 bg-surface px-4 py-3 font-normal whitespace-nowrap"
+                      className="sticky left-0 z-10 border-b border-border bg-surface px-5 py-4 text-left align-top font-normal whitespace-nowrap shadow-[1px_0_0_var(--border)] transition-colors duration-150 group-last:border-b-0 group-hover:bg-surface-muted"
                     >
                       <button
                         type="button"
-                        onClick={() => setOpen(row)}
-                        className="rounded-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          setOpen(row)
+                        }}
+                        className="rounded-sm text-left font-medium text-accent underline-offset-4 group-hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       >
                         {new Date(row.completedAt).toLocaleString('en-GB', {
                           day: 'numeric',
@@ -476,17 +514,18 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                       </button>
                     </th>
                     {columns.map((c) => (
-                      <td key={c.id} className="max-w-56 px-4 py-3 align-top">
-                        <span className="line-clamp-2 break-words" title={row.answers[c.id]}>
-                          {row.answers[c.id] || <span className="text-text-muted">–</span>}
-                        </span>
+                      <td
+                        key={c.id}
+                        className="max-w-72 border-b border-border px-5 py-4 align-top transition-colors duration-150 group-last:border-b-0 group-hover:bg-surface-muted"
+                      >
+                        <Cell column={c} value={row.answers[c.id]} />
                       </td>
                     ))}
                   </tr>
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableFrame>
           <div className="flex items-center justify-between gap-3 text-sm">
             <p className="text-text-muted tabular-nums">
               {first}–{last} of {total.toLocaleString('en-US')}

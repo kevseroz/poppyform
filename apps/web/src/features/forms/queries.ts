@@ -43,7 +43,9 @@ function useFormMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>) {
           old ? { ...old, ...form.data } : old,
         )
       }
-      return qc.invalidateQueries({ queryKey: formKeys.all, exact: true })
+      // Refresh the list in the background. Returning (awaiting) it would hold back the
+      // caller's next step (like opening a new form) until the whole list had reloaded.
+      void qc.invalidateQueries({ queryKey: formKeys.all, exact: true })
     },
   })
 }
@@ -72,7 +74,9 @@ export function useDeleteForm() {
     mutationFn: (id: string) => api(`/forms/${id}`, { method: 'DELETE' }),
     onSuccess: (_data, id) => {
       qc.removeQueries({ queryKey: formKeys.detail(id) })
-      return qc.invalidateQueries({ queryKey: formKeys.all, exact: true })
+      // Refresh the list in the background. Returning (awaiting) it would hold back the
+      // caller's next step (like opening a new form) until the whole list had reloaded.
+      void qc.invalidateQueries({ queryKey: formKeys.all, exact: true })
     },
   })
 }

@@ -4,6 +4,7 @@ import { AppHeader } from '@/components/AppHeader'
 import { SiteFooter } from '@/components/SiteFooter'
 import { useMe } from '@/features/auth/queries'
 import { DemoButton } from '@/features/auth/DemoButton'
+import { ResultsShowcase } from '@/features/landing/ResultsShowcase'
 import { useReveal } from '@/lib/useReveal'
 
 // The preview brings the form components and themes; keep them out of the first download.
@@ -128,6 +129,8 @@ export function Home() {
             ))}
           </ul>
         </section>
+
+        <ResultsShowcase />
 
         <section aria-labelledby="how" className="flex flex-col gap-8">
           <h2 id="how" data-reveal className="font-display text-3xl font-semibold text-balance">

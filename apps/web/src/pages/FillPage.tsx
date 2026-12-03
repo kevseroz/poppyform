@@ -183,6 +183,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
   const starting = useRef<Promise<string | null> | null>(null)
   const honeypot = useRef<HTMLInputElement>(null)
   const advanceTimer = useRef<number | undefined>(undefined)
+  const sending = useRef(false)
 
   // Keep progress in this tab until the answers are sent.
   useEffect(() => {
@@ -244,6 +245,9 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
 
   const submit = useCallback(async () => {
     if (preview) return go(total, 1)
+    // One send at a time: an auto-advance and a click on Submit can land together.
+    if (sending.current) return
+    sending.current = true
     setSubmitting(true)
     setBanner(null)
     try {
@@ -273,6 +277,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
       }
       setBanner(err instanceof Error ? err.message : 'Something went wrong. Try again.')
     } finally {
+      sending.current = false
       setSubmitting(false)
     }
   }, [ensureStarted, form.content, form.slug, go, questions, total, preview])

@@ -45,7 +45,7 @@ describe('main flow', () => {
     cy.findByRole('heading', { name: /Would you come again\?/ })
     cy.findByText('Yes').click()
     cy.findByRole('button', { name: 'Submit' }).click()
-    cy.findByRole('heading', { name: 'Thanks for your answers!' })
+    cy.findByRole('heading', { name: 'Thanks for your answers!' }, { timeout: 30_000 })
 
     // Back in the builder, the response is there
     cy.get<string>('@builder').then((path) => cy.visit(path))

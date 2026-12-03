@@ -63,8 +63,8 @@ describe('screenshots', () => {
 
     openForm('Customer feedback', 'responses')
     cy.contains('Completion rate')
-    cy.get('.recharts-surface').should('exist')
-    cy.wait(800) // chart animation
+    cy.get('figure').should('exist')
+    cy.wait(900) // bars grow in
     shot('results')
   })
 

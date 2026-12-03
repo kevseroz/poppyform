@@ -413,3 +413,22 @@ What each stage built, why it was built that way, and what else could have been 
 - **How:** one `EditableAnswer` per question type next to the real `Answer`, sharing the same styles, and every edit goes through the same store action as the sidebar, so undo and autosave behave identically.
 - **Logic labels:** number conditions read as words with the symbol in brackets ("is at least (≥)"), since the rule reads as a sentence.
 - **Database waits:** Prisma's default 2 s wait to start a transaction failed demo creation while the free Neon database was slow; it's now 10 s.
+
+### Results: colour, a real table, and a showcase
+
+**What changed**
+
+- **Charts redrawn in HTML/CSS** (Recharts removed; the results bundle went from ~380 kB to 16 kB):
+  - every answer option keeps one colour from the 8-slot validated palette, chosen by its place in the form, so sorting never repaints it; "Other" and options past 8 are neutral;
+  - single choice: a share strip (part of the whole) above the bars; yes/no: two big percentages and one split strip; stars: one hue from light to dark;
+  - NPS: the score, the three groups as one red/grey/blue strip, and a column per score in the same colours;
+  - every bar carries its own label, so nothing depends on hovering; bars grow in on load.
+- **Summary cards** on tinted "paper" with a solid icon badge. The tint is mixed in OKLab: OKLCH interpolates hue round the wheel, which turned blue-on-cream beige and violet pink.
+- **Responses table:** more padding, the hover colour covers the whole row (the sticky first column didn't change before), the whole row opens the response, multiple-choice answers as tags, and a fade on the right edge when there are more columns to scroll to.
+- **Landing page:** a results section with sample data drawn by the same components.
+- **Two fixes found while testing against a slow database:** form changes no longer wait for the forms list to reload before continuing (opening a new form felt stuck), and a form can only be submitted once at a time (an auto-advance and a click could send it twice).
+
+**Why**
+
+- **HTML over a chart library** here: the charts are bars and strips, which CSS does well, they're readable at any size, and labels are real text (selectable, translatable, accessible).
+- **Colour follows the entity, not the rank** (dataviz rule): if colours were assigned after sorting, filtering by date could repaint an option and mislead.

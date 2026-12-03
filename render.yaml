@@ -11,7 +11,7 @@ services:
     buildCommand: npm ci --include=dev && npm run db:deploy -w apps/api
     startCommand: npm run start -w apps/api
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: commit # deploy every push to main
     envVars:
       - key: NODE_ENV
         value: production

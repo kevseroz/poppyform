@@ -36,24 +36,38 @@ export function TitleEditor({
     )
   }
 
+  // The field is as wide as its text: an invisible copy of the title sizes the grid cell
+  // and the input fills it. A fixed-width field left a gap before the status badge.
+  const text = 'border border-transparent px-2.5 font-display text-lg font-semibold'
   return (
-    <input
-      aria-label="Form title"
-      // The builder's Ctrl+Z is for questions; the title keeps the browser's own undo.
-      data-native-undo
-      value={title}
-      maxLength={FORM_TITLE_MAX}
-      onChange={(e) => setTitle(e.target.value)}
-      onBlur={save}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur()
-        if (e.key === 'Escape') {
-          setTitle(saved)
-          onError(null)
-          requestAnimationFrame(() => (e.target as HTMLInputElement).blur())
-        }
-      }}
-      className="h-10 w-full min-w-0 truncate rounded-xl border border-transparent bg-transparent px-2.5 font-display text-lg font-semibold text-text hover:border-border focus-visible:border-border focus-visible:bg-surface focus-visible:outline-none sm:max-w-80"
-    />
+    <span className="inline-grid min-w-0 max-w-full sm:max-w-80">
+      <span
+        aria-hidden
+        className={`${text} invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-pre`}
+      >
+        {title || 'Untitled form'}
+      </span>
+      <input
+        aria-label="Form title"
+        // The builder's Ctrl+Z is for questions; the title keeps the browser's own undo.
+        data-native-undo
+        value={title}
+        maxLength={FORM_TITLE_MAX}
+        // No built-in width (browsers default to ~20 characters); the copy above sets it.
+        size={1}
+        placeholder="Untitled form"
+        onChange={(e) => setTitle(e.target.value)}
+        onBlur={save}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            setTitle(saved)
+            onError(null)
+            requestAnimationFrame(() => (e.target as HTMLInputElement).blur())
+          }
+        }}
+        className={`${text} col-start-1 row-start-1 h-10 w-full min-w-0 truncate rounded-xl bg-transparent text-text hover:border-border focus-visible:border-border focus-visible:bg-surface focus-visible:outline-none`}
+      />
+    </span>
   )
 }

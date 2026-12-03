@@ -89,25 +89,10 @@ export function Privacy() {
       <Section title="Why we use it">
         <p>
           Only to run Poppyform: to log you in, save your forms, collect responses and show you your
-          results. We don’t send marketing emails and don’t share your data with anyone except the
-          services below, which host Poppyform.
+          results. We don’t send marketing emails and don’t sell or share your data. Poppyform runs
+          on trusted hosting providers that store and process the data for us, under their own data
+          protection terms; some of them are outside Turkey.
         </p>
-      </Section>
-
-      <Section title="Where it’s stored">
-        <List>
-          <li>
-            <strong>Neon</strong> hosts the database, in Frankfurt, Germany.
-          </li>
-          <li>
-            <strong>Render</strong> runs the server, in Frankfurt, Germany.
-          </li>
-          <li>
-            <strong>Vercel</strong> serves the website, and <strong>Cloudflare</strong> manages the
-            domain name. Their networks are worldwide, so requests may pass through other countries,
-            under their own data protection terms.
-          </li>
-        </List>
       </Section>
 
       <Section title="How long we keep it">

@@ -29,9 +29,9 @@ export const loginSchema = z.object({
 })
 export type LoginInput = z.infer<typeof loginSchema>
 
-/** Deleting an account asks for the password again. Demo accounts have none, so it's optional. */
+/** Deleting an account asks for the password again. */
 export const deleteAccountSchema = z.object({
-  password: z.string().max(200).optional(),
+  password: z.string().min(1, 'Enter your password.').max(200),
 })
 export type DeleteAccountInput = z.infer<typeof deleteAccountSchema>
 

@@ -118,9 +118,10 @@ authRouter.get('/me', requireAuth, async (req, res) => {
 
 /**
  * Delete the account for good: forms, versions, responses and answers go with it
- * (ON DELETE CASCADE). Real accounts confirm with their password, so a session left open on
- * a shared computer can't wipe someone's work. A wrong password is a 400, not a 401: a 401
- * would log the person out. Wrong guesses count toward the same limit as logins.
+ * (ON DELETE CASCADE). The password is asked again, so a session left open on a shared
+ * computer can't wipe someone's work. A wrong password is a 400, not a 401: a 401 would log
+ * the person out. Wrong guesses count toward the same limit as logins. Demo accounts can't be
+ * deleted by hand: nobody knows their password, and they delete themselves after 24 hours.
  */
 authRouter.delete('/me', requireAuth, limiter(true), async (req, res) => {
   const { password } = parseBody(deleteAccountSchema, req.body ?? {})
@@ -133,7 +134,10 @@ authRouter.delete('/me', requireAuth, limiter(true), async (req, res) => {
     endSession(res)
     throw new HttpError(401, 'Log in to continue.')
   }
-  if (!user.demoExpiresAt && !(await checkPassword(password ?? '', user.passwordHash))) {
+  if (user.demoExpiresAt) {
+    throw new HttpError(403, 'Demo accounts delete themselves after 24 hours.')
+  }
+  if (!(await checkPassword(password, user.passwordHash))) {
     throw new HttpError(400, 'That password is wrong.', { password: ['That password is wrong.'] })
   }
   await prisma.user.delete({ where: { id } })

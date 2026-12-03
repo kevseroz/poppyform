@@ -359,8 +359,8 @@ What each stage built, why it was built that way, and what else could have been 
 **What changed**
 
 - **The case study left the app.** It's a story for recruiters, not something a product shows its users. It now lives in `docs/case-study.md`, with its screenshots in `docs/screenshots/`, and the README links to it.
-- **Privacy and Terms pages,** linked from the landing page footer, the sign-up form ("By creating an account you agree to…") and every public form ("Privacy" next to "Made with Poppyform"). Contact: hello@poppyform.com.
-- **Delete account:** in the account menu. A real account types its password again; a demo account doesn't have one. Deleting removes the user row, and the forms, versions, responses and answers go with it through `ON DELETE CASCADE`.
+- **Privacy and Terms pages,** linked from the landing page footer, the sign-up form ("By creating an account you agree to…") and every public form ("Privacy" next to "Made with Poppyform"). Contact: hello@poppyform.com. The Privacy page says that hosting providers process the data and some are outside Turkey, as GDPR and KVKK require, without naming companies or locations.
+- **Delete account:** in the account menu, after typing the password again. Demo accounts don't get the option: nobody knows their password and they delete themselves after 24 hours. Deleting removes the user row, and the forms, versions, responses and answers go with it through `ON DELETE CASCADE`.
 
 **Why**
 

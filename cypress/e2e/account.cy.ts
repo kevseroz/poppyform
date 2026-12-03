@@ -42,4 +42,14 @@ describe('delete account', () => {
       .its('status')
       .should('eq', 401)
   })
+
+  it('has no Delete account for a demo, which deletes itself', () => {
+    cy.request('POST', '/api/auth/demo', {}).then((res) => {
+      cy.visit('/forms')
+      cy.findByRole('button', { name: /^Account:/ }).click()
+      cy.findByRole('menuitem', { name: 'Log out' })
+      cy.findByRole('menuitem', { name: 'Delete account' }).should('not.exist')
+      cy.task('deleteUser', { id: res.body.id })
+    })
+  })
 })

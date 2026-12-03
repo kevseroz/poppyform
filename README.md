@@ -88,7 +88,7 @@ See [docs/deploy.md](docs/deploy.md): GitHub, then the API on Render (`render.ya
 | `POST /auth/login`                                | Log in                                                                                                       |
 | `POST /auth/logout`                               | Log out                                                                                                      |
 | `GET /auth/me`                                    | The logged-in user                                                                                           |
-| `DELETE /auth/me`                                 | Delete the account and all its forms and responses (asks for the password; demo accounts don't have one)     |
+| `DELETE /auth/me`                                 | Delete the account and all its forms and responses (asks for the password; not for demo accounts)            |
 | `POST /auth/demo`                                 | Create a private demo account with sample data and log in (5 per hour per IP)                                |
 | `GET /forms`                                      | List forms, newest edit first                                                                                |
 | `POST /forms`                                     | Create a form                                                                                                |

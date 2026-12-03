@@ -45,7 +45,10 @@ export function AppHeader() {
                   label: logout.isPending ? 'Logging out…' : 'Log out',
                   onSelect: () => logout.mutate(undefined, { onSuccess: () => navigate('/login') }),
                 },
-                { label: 'Delete account', danger: true, onSelect: () => setDeleting(true) },
+                // A demo deletes itself after 24 hours; it has nothing worth deleting by hand.
+                ...(user.demoExpiresAt
+                  ? []
+                  : [{ label: 'Delete account', danger: true, onSelect: () => setDeleting(true) }]),
               ]}
             >
               <span
@@ -61,8 +64,8 @@ export function AppHeader() {
           )}
         </div>
       </header>
-      {user && (
-        <DeleteAccountDialog user={user} open={deleting} onClose={() => setDeleting(false)} />
+      {user && !user.demoExpiresAt && (
+        <DeleteAccountDialog open={deleting} onClose={() => setDeleting(false)} />
       )}
     </>
   )

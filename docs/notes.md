@@ -527,3 +527,11 @@ What each stage built, why it was built that way, and what else could have been 
 - **Right to left is more than translated text.** Building it into the layout (logical properties, `dir` per form) means a fourth or fifth language is now just a catalog and a column of template text.
 
 **Before calling Arabic finished:** a native speaker should read the Arabic text. It was written carefully, but it hasn't been checked by one.
+
+### Privacy and Terms in every language
+
+**What changed:** both pages in English, Turkish, Spanish and Arabic (right to left), following the app's language. Translations show a short note that the English text is the one that applies. The Privacy page now also says that the chosen language is saved on the account and in the browser, which became true with the language feature.
+
+**How:** the legal text lives in `features/legal/text.ts`, one typed object per language (`**bold**` and `{mail}` are filled in when shown), and loads only with these pages (10 kB gzipped). The date is one ISO value shown in each language's date format.
+
+**Why the note:** a translation can drift from the original; saying which version applies avoids two different promises. It's a common practice, not legal advice.

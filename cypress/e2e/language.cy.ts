@@ -153,6 +153,22 @@ describe('language', () => {
     cy.findByText('هذا السؤال يحتاج إلى إجابة.').should('be.visible')
   })
 
+  it('shows the Privacy and Terms pages in the app’s language', () => {
+    cy.visit('/privacy', { onBeforeLoad: (w) => w.localStorage.setItem('locale', 'tr') })
+    cy.findByRole('heading', { level: 1, name: 'Gizlilik' })
+    cy.contains('İngilizce aslının çevirisidir')
+    cy.findByRole('heading', { name: 'Ne topluyoruz' })
+    cy.findAllByRole('link', { name: 'hello@poppyform.com' }).should('have.length.at.least', 1)
+
+    cy.visit('/terms', { onBeforeLoad: (w) => w.localStorage.setItem('locale', 'ar') })
+    cy.findByRole('heading', { level: 1, name: 'الشروط' })
+    cy.get('html').should('have.attr', 'dir', 'rtl')
+
+    cy.visit('/terms', { onBeforeLoad: (w) => w.localStorage.setItem('locale', 'en') })
+    cy.findByRole('heading', { level: 1, name: 'Terms' })
+    cy.contains('original in English').should('not.exist')
+  })
+
   it('answers API errors in the language asked for', () => {
     cy.request({
       method: 'POST',

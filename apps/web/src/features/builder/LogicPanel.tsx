@@ -226,15 +226,15 @@ function RuleRow({
         </span>
       </div>
       {problem && (
-        <p className="text-sm font-medium text-danger">
-          <span aria-hidden>! </span>
-          {problem}
+        <p className="flex gap-1.5 text-sm font-medium text-danger">
+          <span aria-hidden>!</span>
+          <span>{problem}</span>
         </p>
       )}
       {warning && (
-        <p className="text-sm font-medium text-pretty text-warning">
-          <span aria-hidden>! </span>
-          {warning}
+        <p className="flex gap-1.5 text-sm font-medium text-pretty text-warning">
+          <span aria-hidden>!</span>
+          <span>{warning}</span>
         </p>
       )}
     </li>
@@ -313,8 +313,13 @@ export function LogicPanel({ onOpenQuestions }: { onOpenQuestions: () => void })
             <li key={q.id} className="rounded-3xl border border-border bg-surface p-4 sm:p-5">
               <div className="flex items-baseline justify-between gap-3">
                 <h3 className="min-w-0 font-medium break-words">
-                  <span className="mr-2 font-display text-text-muted tabular-nums">{i + 1}</span>
-                  {q.title || <span className="text-text-muted">{t('builder.list.untitled')}</span>}
+                  <span className="me-2 font-display text-text-muted tabular-nums">{i + 1}</span>
+                  {q.title ? (
+                    // The owner's text keeps its own direction (English in an Arabic app).
+                    <bdi>{q.title}</bdi>
+                  ) : (
+                    <span className="text-text-muted">{t('builder.list.untitled')}</span>
+                  )}
                 </h3>
                 <span className="shrink-0 text-xs text-text-muted">
                   {t(`questionTypes.${q.type}.label`)}
@@ -344,7 +349,7 @@ export function LogicPanel({ onOpenQuestions }: { onOpenQuestions: () => void })
                   <Trans
                     i18nKey={own.length ? 'logic.otherwiseGoes' : 'logic.everyoneGoes'}
                     values={{ target: isLast ? t('logic.theEnd') : titleOf(t, nextQ, i + 2) }}
-                    components={{ b: <span className="font-medium text-text" /> }}
+                    components={{ b: <bdi className="font-medium text-text" /> }}
                   />
                 </p>
                 {!isLast && (

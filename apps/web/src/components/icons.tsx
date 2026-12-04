@@ -1,7 +1,16 @@
 import type { SVGProps } from 'react'
+import { cn } from '@/lib/cn'
+
+type IconProps = SVGProps<SVGSVGElement> & { size?: number }
 
 /** Small line icons, all drawn on a 24px grid with the same 2px stroke so they match. */
-function Icon({ size = 18, children, ...props }: SVGProps<SVGSVGElement> & { size?: number }) {
+function Icon({
+  size = 18,
+  flip = false,
+  children,
+  className,
+  ...props
+}: IconProps & { flip?: boolean }) {
   return (
     <svg
       width={size}
@@ -13,6 +22,8 @@ function Icon({ size = 18, children, ...props }: SVGProps<SVGSVGElement> & { siz
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden
+      // Arrows that point along the reading direction mirror in right-to-left languages.
+      className={cn(flip && 'rtl:-scale-x-100', className)}
       {...props}
     >
       {children}
@@ -20,17 +31,15 @@ function Icon({ size = 18, children, ...props }: SVGProps<SVGSVGElement> & { siz
   )
 }
 
-type IconProps = SVGProps<SVGSVGElement> & { size?: number }
-
 export const UndoIcon = (p: IconProps) => (
-  <Icon {...p}>
+  <Icon flip {...p}>
     <path d="M9 14 4 9l5-5" />
     <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
   </Icon>
 )
 
 export const RedoIcon = (p: IconProps) => (
-  <Icon {...p}>
+  <Icon flip {...p}>
     <path d="m15 14 5-5-5-5" />
     <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
   </Icon>
@@ -49,7 +58,7 @@ export const ChevronDownIcon = (p: IconProps) => (
 )
 
 export const ArrowLeftIcon = (p: IconProps) => (
-  <Icon {...p}>
+  <Icon flip {...p}>
     <path d="M19 12H5" />
     <path d="m12 19-7-7 7-7" />
   </Icon>

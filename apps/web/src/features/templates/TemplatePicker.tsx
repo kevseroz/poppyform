@@ -80,7 +80,7 @@ export default function TemplatePicker({ onClose }: { onClose: () => void }) {
             aria-label={t('common.close')}
             disabled={busy}
             onClick={() => ref.current?.close()}
-            className="-mr-2 grid size-10 shrink-0 place-items-center rounded-full text-text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+            className="-me-2 grid size-10 shrink-0 place-items-center rounded-full text-text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
           >
             <CloseIcon size={20} />
           </button>
@@ -100,7 +100,7 @@ export default function TemplatePicker({ onClose }: { onClose: () => void }) {
             type="button"
             disabled={busy}
             onClick={() => pick('blank')}
-            className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-border bg-surface px-5 py-4 text-left transition-colors duration-150 hover:border-accent/50 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+            className="flex items-center gap-4 rounded-3xl border-2 border-dashed border-border bg-surface px-5 py-4 text-start transition-colors duration-150 hover:border-accent/50 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
           >
             <span
               aria-hidden
@@ -121,7 +121,7 @@ export default function TemplatePicker({ onClose }: { onClose: () => void }) {
             <section aria-labelledby="picker-season" className="flex flex-col gap-3">
               <h3 id="picker-season" className="font-display text-lg font-semibold">
                 {t('templates.season')}
-                <span className="ml-2 font-sans text-sm font-normal text-text-muted">
+                <span className="ms-2 font-sans text-sm font-normal text-text-muted">
                   {t('templates.popularIn', { month: monthName(today, i18n.language) })}
                 </span>
               </h3>

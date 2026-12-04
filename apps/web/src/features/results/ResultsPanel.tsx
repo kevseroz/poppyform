@@ -8,6 +8,7 @@ import {
   type Range,
   type ResponseRow,
   type ResultColumn,
+  intlLocale,
 } from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { publicUrl } from '@/features/builder/SharePanel'
@@ -117,7 +118,7 @@ function Card({ q, children }: { q: QuestionSummary; children: ReactNode }) {
             {q.removed && ` · ${t('results.removed')}`}
           </p>
           <h3 className="mt-1 font-display text-lg leading-snug font-semibold text-balance break-words">
-            {q.title || t('builder.list.untitled')}
+            <bdi>{q.title || t('builder.list.untitled')}</bdi>
           </h3>
         </div>
         <span className="shrink-0 text-sm text-text-muted tabular-nums">
@@ -140,7 +141,9 @@ function Latest({ q }: { q: QuestionSummary }) {
       <ul className="flex flex-col divide-y divide-border">
         {q.latest.map((l, i) => (
           <li key={i} className="flex flex-col gap-0.5 py-2.5 first:pt-0">
-            <p className="max-w-prose text-pretty break-words whitespace-pre-line">{l.text}</p>
+            <p dir="auto" className="max-w-prose text-pretty break-words whitespace-pre-line">
+              {l.text}
+            </p>
             <p className="text-sm text-text-muted">{timeAgo(l.at)}</p>
           </li>
         ))}
@@ -273,7 +276,7 @@ function SummaryView({ form, range }: { form: FormDetail; range: Range }) {
           icon="responses"
           color="var(--series-1)"
           label={t('results.responses')}
-          value={totals.completed.toLocaleString(i18n.language)}
+          value={totals.completed.toLocaleString(intlLocale(i18n.language))}
         />
         <StatCard
           icon="rate"
@@ -358,7 +361,7 @@ function TableFrame({ dim, children }: { dim: boolean; children: ReactNode }) {
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-y-px right-px w-16 rounded-r-3xl bg-linear-to-l from-surface to-transparent transition-opacity duration-200',
+          'pointer-events-none absolute inset-y-px end-px w-16 rounded-e-3xl bg-linear-to-l rtl:bg-linear-to-r from-surface to-transparent transition-opacity duration-200',
           more ? 'opacity-100' : 'opacity-0',
         )}
       />
@@ -390,7 +393,7 @@ function Cell({ column, value }: { column: ResultColumn; value: string | undefin
     )
   }
   return (
-    <span className="line-clamp-3 break-words text-pretty" title={value}>
+    <span dir="auto" className="line-clamp-3 break-words text-pretty" title={value}>
       {value}
     </span>
   )
@@ -428,7 +431,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
           stroke="currentColor"
           strokeWidth="2"
           aria-hidden
-          className="pointer-events-none absolute left-4 text-text-muted"
+          className="pointer-events-none absolute start-4 text-text-muted"
         >
           <circle cx="7" cy="7" r="4.75" />
           <path d="m10.5 10.5 3 3" strokeLinecap="round" />
@@ -438,7 +441,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder={t('results.searchPlaceholder')}
-          className="h-11 w-full rounded-full border border-border bg-surface pr-4 pl-10 text-base text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+          className="h-11 w-full rounded-full border border-border bg-surface pe-4 ps-10 text-base text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
         />
       </label>
 
@@ -458,12 +461,12 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
       ) : (
         <>
           <TableFrame dim={data.isPlaceholderData}>
-            <table className="w-full border-separate border-spacing-0 text-left text-sm">
+            <table className="w-full border-separate border-spacing-0 text-start text-sm">
               <thead>
                 <tr className="text-xs font-semibold tracking-wide text-text-muted">
                   <th
                     scope="col"
-                    className="sticky left-0 z-10 border-b border-border bg-surface-muted px-5 py-3.5 whitespace-nowrap uppercase shadow-[1px_0_0_var(--border)]"
+                    className="sticky start-0 z-10 border-b border-border bg-surface-muted px-5 py-3.5 whitespace-nowrap uppercase shadow-[1px_0_0_var(--border)] rtl:shadow-[-1px_0_0_var(--border)]"
                   >
                     {t('results.submitted')}
                   </th>
@@ -478,7 +481,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                       )}
                     >
                       <span className="line-clamp-2 text-pretty" title={c.title}>
-                        {c.title || t('builder.list.untitled')}
+                        <bdi>{c.title || t('builder.list.untitled')}</bdi>
                         {c.removed && (
                           <span className="font-normal"> {t('results.removedColumn')}</span>
                         )}
@@ -497,7 +500,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                   >
                     <th
                       scope="row"
-                      className="sticky left-0 z-10 border-b border-border bg-surface px-5 py-4 text-left align-top font-normal whitespace-nowrap shadow-[1px_0_0_var(--border)] transition-colors duration-150 group-last:border-b-0 group-hover:bg-surface-muted"
+                      className="sticky start-0 z-10 border-b border-border bg-surface px-5 py-4 text-start align-top font-normal whitespace-nowrap shadow-[1px_0_0_var(--border)] rtl:shadow-[-1px_0_0_var(--border)] transition-colors duration-150 group-last:border-b-0 group-hover:bg-surface-muted"
                     >
                       <button
                         type="button"
@@ -505,9 +508,9 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                           e.stopPropagation()
                           setOpen(row)
                         }}
-                        className="rounded-sm text-left font-medium text-accent underline-offset-4 group-hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                        className="rounded-sm text-start font-medium text-accent underline-offset-4 group-hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        {new Date(row.completedAt).toLocaleString(i18n.language, {
+                        {new Date(row.completedAt).toLocaleString(intlLocale(i18n.language), {
                           day: 'numeric',
                           month: 'short',
                           hour: '2-digit',
@@ -601,7 +604,7 @@ function ResponseDialog({
               </h2>
               <p className="mt-0.5 text-sm text-text-muted">
                 {t('results.meta', {
-                  date: new Date(row.completedAt).toLocaleString(i18n.language, {
+                  date: new Date(row.completedAt).toLocaleString(intlLocale(i18n.language), {
                     dateStyle: 'medium',
                     timeStyle: 'short',
                   }),
@@ -629,17 +632,19 @@ function ResponseDialog({
               .map((c) => (
                 <div key={c.id}>
                   <dt className="text-sm text-text-muted">
-                    {c.title || t('builder.list.untitled')}
+                    <bdi>{c.title || t('builder.list.untitled')}</bdi>
                   </dt>
-                  <dd className="mt-0.5 break-words whitespace-pre-line">{row.answers[c.id]}</dd>
+                  <dd dir="auto" className="mt-0.5 break-words whitespace-pre-line">
+                    {row.answers[c.id]}
+                  </dd>
                 </div>
               ))}
           </dl>
           <div className="mt-6 flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-            {remove.error && <p className="mr-auto text-sm text-danger">{remove.error.message}</p>}
+            {remove.error && <p className="me-auto text-sm text-danger">{remove.error.message}</p>}
             {confirming ? (
               <>
-                <span className="mr-auto text-sm">{t('results.deleteConfirm')}</span>
+                <span className="me-auto text-sm">{t('results.deleteConfirm')}</span>
                 <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
                   {t('results.keep')}
                 </Button>

@@ -7,12 +7,15 @@ import { deriveColors, luminance, type Theme, type ThemeFont } from '@poppyform/
  * builder's preview change look without any component knowing about themes.
  */
 
+// Arabic letters come from IBM Plex Sans Arabic in every theme: the theme fonts have none.
 const families: Record<ThemeFont, string> = {
-  figtree: "'Figtree Variable', ui-sans-serif, system-ui, sans-serif",
-  bricolage: "'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif",
-  fraunces: "'Fraunces Variable', ui-serif, Georgia, serif",
-  nunito: "'Nunito Variable', ui-rounded, ui-sans-serif, system-ui, sans-serif",
-  jetbrains: "'JetBrains Mono Variable', ui-monospace, Menlo, monospace",
+  figtree: "'Figtree Variable', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif",
+  bricolage:
+    "'Bricolage Grotesque Variable', 'IBM Plex Sans Arabic', ui-sans-serif, system-ui, sans-serif",
+  fraunces: "'Fraunces Variable', 'IBM Plex Sans Arabic', ui-serif, Georgia, serif",
+  nunito:
+    "'Nunito Variable', 'IBM Plex Sans Arabic', ui-rounded, ui-sans-serif, system-ui, sans-serif",
+  jetbrains: "'JetBrains Mono Variable', 'IBM Plex Sans Arabic', ui-monospace, Menlo, monospace",
 }
 
 /** Figtree and Bricolage ship with the app; the others download only when a form uses them. */

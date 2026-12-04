@@ -43,7 +43,7 @@ export function AppHeader() {
             <Menu
               bare
               label={t('header.account', { name: user.name })}
-              className="flex h-10 items-center gap-2 pr-3 pl-1"
+              className="flex h-10 items-center gap-2 pe-3 ps-1"
               items={[
                 {
                   label: logout.isPending ? t('header.loggingOut') : t('header.logOut'),

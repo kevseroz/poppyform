@@ -2,11 +2,13 @@ import i18n, { changeLanguage, use } from 'i18next'
 import { initReactI18next, useTranslation } from 'react-i18next'
 import {
   DEFAULT_LOCALE,
+  dirOf,
   isLocale,
   pickLocale,
   translate,
   type Locale,
   type Msg,
+  intlLocale,
 } from '@poppyform/shared'
 import { en, type Catalog } from './en'
 
@@ -21,6 +23,7 @@ const STORAGE_KEY = 'locale'
 const loaders: Record<Exclude<Locale, 'en'>, () => Promise<Catalog>> = {
   tr: () => import('./tr').then((m) => m.tr),
   es: () => import('./es').then((m) => m.es),
+  ar: () => import('./ar').then((m) => m.ar),
 }
 
 function savedLocale(): Locale | null {
@@ -37,6 +40,8 @@ export const currentLocale = (): Locale =>
 
 i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng
+  // Arabic turns the whole page right to left; the layout uses start/end, so it mirrors.
+  document.documentElement.dir = isLocale(lng) ? dirOf(lng) : 'ltr'
 })
 
 export const isLoaded = (locale: Locale) =>
@@ -88,5 +93,5 @@ export function useMsg() {
 export function useNumber() {
   const { i18n: instance } = useTranslation()
   return (n: number, digits = 1) =>
-    n.toLocaleString(instance.language, { maximumFractionDigits: digits })
+    n.toLocaleString(intlLocale(instance.language), { maximumFractionDigits: digits })
 }

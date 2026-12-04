@@ -55,7 +55,7 @@ function OptionRow({
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={cn(
-        'flex h-11 items-center gap-1 rounded-xl border border-border bg-surface pr-1 pl-1 focus-within:outline-2 focus-within:outline-ring',
+        'flex h-11 items-center gap-1 rounded-xl border border-border bg-surface pe-1 ps-1 focus-within:outline-2 focus-within:outline-ring',
         isDragging && 'z-10 shadow-pop',
       )}
     >

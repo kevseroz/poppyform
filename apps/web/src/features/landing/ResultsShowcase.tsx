@@ -1,3 +1,4 @@
+import { intlLocale } from '@poppyform/shared'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { QuestionSummary } from '@poppyform/shared'
@@ -46,7 +47,7 @@ export function ResultsShowcase() {
       icon: 'rate',
       color: 'var(--series-3)',
       label: t('home.results.completion'),
-      value: (0.84).toLocaleString(i18n.language, { style: 'percent' }),
+      value: (0.84).toLocaleString(intlLocale(i18n.language), { style: 'percent' }),
     },
     {
       icon: 'time',

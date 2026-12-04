@@ -50,7 +50,7 @@ export default function FullPreview({ title, onClose }: { title: string; onClose
               {t('builder.preview.fullHint')}
             </p>
           </div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ms-auto flex items-center gap-2">
             <fieldset className="flex rounded-full bg-surface-muted p-1 text-xs font-medium">
               <legend className="sr-only">{t('builder.preview.size')}</legend>
               {(['desktop', 'phone'] as const).map((d) => (

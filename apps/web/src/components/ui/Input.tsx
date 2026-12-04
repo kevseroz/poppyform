@@ -21,6 +21,8 @@ export function Input({ label, hint, error, id, className, ...props }: InputProp
         id={inputId}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
+        // Typed text keeps its own direction: an English title in the Arabic app reads right.
+        dir="auto"
         className={cn(
           // 16px text so iOS Safari doesn't zoom the page on focus.
           'h-11 rounded-xl border border-border bg-surface px-3.5 text-base text-text',

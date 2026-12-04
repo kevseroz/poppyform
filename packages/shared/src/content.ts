@@ -181,6 +181,7 @@ const STARTER_TEXT: Record<Locale, { start: string; thanks: string; option: stri
   en: { start: 'Start', thanks: 'Thanks for your answers!', option: 'Option' },
   tr: { start: 'Başla', thanks: 'Cevapların için teşekkürler!', option: 'Seçenek' },
   es: { start: 'Empezar', thanks: '¡Gracias por tus respuestas!', option: 'Opción' },
+  ar: { start: 'ابدأ', thanks: 'شكرًا على إجاباتك!', option: 'الخيار' },
 }
 
 export const screensFor = (locale: Locale): Screens => ({

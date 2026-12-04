@@ -446,7 +446,7 @@ function FillScreens({ form, preview }: { form: PublicForm; preview: boolean }) 
       />
       <div aria-hidden className="fixed inset-x-0 top-0 z-10 h-1 bg-(--f-line)">
         <div
-          className="h-full origin-left bg-(--f-accent) transition-transform duration-300 ease-out"
+          className="h-full origin-left rtl:origin-right bg-(--f-accent) transition-transform duration-300 ease-out"
           style={{ transform: `scaleX(${progress})` }}
         />
       </div>
@@ -514,7 +514,7 @@ function FillScreens({ form, preview }: { form: PublicForm; preview: boolean }) 
       </main>
 
       {step >= 0 && step < total && (
-        <div className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2">
+        <div className="fixed end-4 bottom-[max(1rem,env(safe-area-inset-bottom))] flex items-center gap-2">
           {!preview && <MadeWith className="hidden sm:flex" />}
           <div className="flex overflow-hidden rounded-(--f-radius-sm) bg-(--f-accent) text-(--f-accent-fg)">
             <button
@@ -531,7 +531,7 @@ function FillScreens({ form, preview }: { form: PublicForm; preview: boolean }) 
               aria-label={t('fill.next')}
               onClick={next}
               disabled={submitting}
-              className="grid size-10 place-items-center border-l border-(--f-accent-fg)/25 disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
+              className="grid size-10 place-items-center border-s border-(--f-accent-fg)/25 disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
             >
               <ChevronDownIcon />
             </button>
@@ -547,7 +547,7 @@ function FillScreens({ form, preview }: { form: PublicForm; preview: boolean }) 
           tabIndex={-1}
           autoComplete="off"
           aria-hidden
-          className="pointer-events-none absolute -left-[9999px] h-px w-px opacity-0"
+          className="pointer-events-none absolute -start-[9999px] h-px w-px opacity-0"
         />
       )}
     </FormTheme>

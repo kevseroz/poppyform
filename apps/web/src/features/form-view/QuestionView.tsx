@@ -36,7 +36,7 @@ export function displayOptions(q: Question, order?: string[], otherLabel = 'Othe
  * readers, arrow keys between radios and form semantics all come from the browser.
  */
 const choiceBase =
-  'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-(--f-radius) px-3 text-left transition-colors duration-150 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--f-accent)'
+  'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-(--f-radius) px-3 text-start transition-colors duration-150 has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-(--f-accent)'
 const choiceIdle =
   'bg-(--f-accent)/8 shadow-[inset_0_0_0_1px_color-mix(in_oklch,var(--f-accent)_35%,transparent)] hover:bg-(--f-accent)/14'
 const choiceOn = 'bg-(--f-accent)/18 shadow-[inset_0_0_0_2px_var(--f-accent)]'
@@ -331,7 +331,7 @@ function Ends({ low, high, className }: { low: string; high: string; className?:
   return (
     <div className={cn('flex justify-between gap-4 text-sm text-(--f-muted)', className)}>
       <span>{low}</span>
-      <span className="text-right">{high}</span>
+      <span className="text-end">{high}</span>
     </div>
   )
 }
@@ -424,6 +424,8 @@ function Answer({
         <input
           {...field}
           type="email"
+          // Addresses are written left to right, in any language.
+          dir="ltr"
           inputMode="email"
           autoComplete="email"
           spellCheck={false}
@@ -649,7 +651,7 @@ function EditableAnswer({
               placeholder={t('fill.editor.highPlaceholder')}
               maxLength={40}
               onChange={(v) => onEdit({ highLabel: v }, 'highLabel')}
-              className="text-right"
+              className="text-end"
             />
           </div>
         </div>
@@ -700,7 +702,10 @@ export function QuestionView({
   return (
     <div className="flex w-full max-w-2xl flex-col">
       <p className="text-sm font-semibold text-(--f-accent)">
-        {number} <span aria-hidden>→</span>
+        {number}{' '}
+        <span aria-hidden className="inline-block rtl:-scale-x-100">
+          →
+        </span>
       </p>
       <h2 className="mt-2 text-2xl leading-snug font-semibold text-balance break-words sm:text-3xl">
         {onEdit ? (
@@ -757,11 +762,15 @@ export function QuestionView({
           />
         )}
       </div>
-      <p id={errorId} role="alert" className="mt-3 min-h-6 text-sm font-medium text-(--f-danger)">
+      <p
+        id={errorId}
+        role="alert"
+        className="mt-3 flex min-h-6 gap-1.5 text-sm font-medium text-(--f-danger)"
+      >
         {error && (
           <>
-            <span aria-hidden>! </span>
-            {error}
+            <span aria-hidden>!</span>
+            <span>{error}</span>
           </>
         )}
       </p>

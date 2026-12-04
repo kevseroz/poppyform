@@ -78,6 +78,7 @@ export function SignupPage() {
       <Input
         label={t('auth.email')}
         type="email"
+        dir="ltr"
         autoComplete="email"
         inputMode="email"
         spellCheck={false}

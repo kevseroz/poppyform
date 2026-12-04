@@ -54,6 +54,7 @@ export function TitleEditor({
         aria-label={t('builder.formTitle')}
         // The builder's Ctrl+Z is for questions; the title keeps the browser's own undo.
         data-native-undo
+        dir="auto"
         value={title}
         maxLength={FORM_TITLE_MAX}
         // No built-in width (browsers default to ~20 characters); the copy above sets it.

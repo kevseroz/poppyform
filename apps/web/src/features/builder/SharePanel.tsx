@@ -55,6 +55,7 @@ export function SharePanel({
         <div className="flex gap-2">
           <input
             id="share-link"
+            dir="ltr"
             readOnly
             value={url}
             onFocus={(e) => e.target.select()}

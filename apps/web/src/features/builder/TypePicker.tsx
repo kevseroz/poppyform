@@ -21,7 +21,7 @@ export function TypePicker({
             type="button"
             onClick={() => onPick(type)}
             className={cn(
-              'flex h-full w-full flex-col rounded-xl px-3 text-left transition-colors duration-150 hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring',
+              'flex h-full w-full flex-col rounded-xl px-3 text-start transition-colors duration-150 hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-2 focus-visible:outline-ring',
               compact ? 'py-1.5' : 'py-2',
             )}
           >

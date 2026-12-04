@@ -1,3 +1,4 @@
+import { intlLocale } from '@poppyform/shared'
 import type { CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { QuestionSummary } from '@poppyform/shared'
@@ -34,7 +35,7 @@ export function ShareStrip({ segments, total }: { segments: Segment[]; total: nu
         <span
           key={s.key}
           title={`${s.label}: ${t('results.percent', { value: percent(s.count, total) })}`}
-          className="h-full first:rounded-l-full last:rounded-r-full"
+          className="h-full first:rounded-s-full last:rounded-e-full"
           style={{ width: `${(s.count / total) * 100}%`, background: s.color }}
         />
       ))}
@@ -193,7 +194,8 @@ export function NpsChart({ q }: { q: QuestionSummary }) {
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
           <div>
             <p className="font-display text-5xl leading-none font-bold tabular-nums">
-              {nps.score > 0 ? `+${nps.score}` : nps.score}
+              {/* A signed number reads left to right, even in Arabic. */}
+              <span dir="ltr">{nps.score > 0 ? `+${nps.score}` : nps.score}</span>
             </p>
             <p className="mt-1.5 text-sm text-text-muted">{t('results.chart.npsRange')}</p>
           </div>
@@ -276,7 +278,7 @@ export function StarChart({ q }: { q: QuestionSummary }) {
     >
       <div>
         <p className="font-display text-5xl leading-none font-bold tabular-nums">
-          {average.toLocaleString(i18n.language, { maximumFractionDigits: 1 })}
+          {average.toLocaleString(intlLocale(i18n.language), { maximumFractionDigits: 1 })}
         </p>
         <p aria-hidden className="mt-2 text-lg tracking-widest text-(--seq-3)">
           {[1, 2, 3, 4, 5].map((n) => (n <= Math.round(average) ? '★' : '☆')).join('')}

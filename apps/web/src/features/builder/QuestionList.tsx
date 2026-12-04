@@ -25,7 +25,7 @@ import { TypePicker } from './TypePicker'
 import { useLogicIssues } from './useLogicIssues'
 
 const itemBase =
-  'flex w-full items-start gap-2.5 rounded-xl px-2 py-2.5 text-left text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring'
+  'flex w-full items-start gap-2.5 rounded-xl px-2 py-2.5 text-start text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring'
 const itemSelected = 'bg-accent/10 shadow-[inset_0_0_0_1px_var(--accent)]'
 
 function SortableQuestion({ question, number }: { question: Question; number: number }) {
@@ -80,7 +80,7 @@ function SortableQuestion({ question, number }: { question: Question; number: nu
               !question.title && 'text-text-muted',
             )}
           >
-            {question.title || t('builder.list.untitled')}
+            <bdi>{question.title || t('builder.list.untitled')}</bdi>
           </span>
           <span className="text-xs text-text-muted">
             {t(`questionTypes.${question.type}.label`)}
@@ -108,7 +108,7 @@ function ScreenItem({ id, label, detail }: { id: Selection; label: string; detai
       aria-label={`${label}, ${detail}`}
       aria-current={selected ? 'true' : undefined}
       onClick={() => select(id)}
-      className={cn(itemBase, 'pl-9', selected ? itemSelected : 'hover:bg-surface-muted')}
+      className={cn(itemBase, 'ps-9', selected ? itemSelected : 'hover:bg-surface-muted')}
     >
       <span className="min-w-0">
         <span className="font-medium">{label}</span>
@@ -166,7 +166,7 @@ function AddQuestion() {
       {open && (
         <div
           id={panelId}
-          className="absolute right-0 bottom-full left-0 z-20 mb-2 rounded-2xl border border-border bg-surface p-1.5 shadow-pop"
+          className="absolute end-0 bottom-full start-0 z-20 mb-2 rounded-2xl border border-border bg-surface p-1.5 shadow-pop"
         >
           <TypePicker
             compact

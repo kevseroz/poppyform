@@ -93,7 +93,7 @@ function PresetCard({
       type="button"
       aria-pressed={active}
       onClick={onPick}
-      className="group flex flex-col gap-1.5 rounded-2xl text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="group flex flex-col gap-1.5 rounded-2xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       <span
         aria-hidden
@@ -225,7 +225,7 @@ export function DesignPanel() {
               aria-pressed={theme.font === f.id}
               onClick={() => updateTheme({ font: f.id })}
               className={cn(
-                'flex items-baseline justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring',
+                'flex items-baseline justify-between gap-3 rounded-xl px-3.5 py-2.5 text-start transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-ring',
                 theme.font === f.id
                   ? 'bg-surface-muted shadow-[inset_0_0_0_2px_var(--text)]'
                   : 'hover:bg-surface-muted',

@@ -130,6 +130,29 @@ describe('language', () => {
     cy.findByText('Esta pregunta necesita una respuesta.').should('be.visible')
   })
 
+  it('turns right to left in Arabic, and shows an Arabic form right to left anywhere', () => {
+    cy.visit('/', { onBeforeLoad: (w) => w.localStorage.setItem('locale', 'en') })
+    cy.get('header').findByRole('button', { name: 'Language: English' }).click()
+    cy.findByRole('menuitemradio', { name: 'العربية' }).click()
+    cy.findByRole('heading', { level: 1, name: 'نماذج يستمتع الناس بتعبئتها.' })
+    cy.get('html').should('have.attr', 'dir', 'rtl').and('have.attr', 'lang', 'ar')
+
+    cy.request('POST', '/api/auth/register', { name: 'Cypress', email, password, locale: 'ar' })
+    cy.request('POST', '/api/forms', { templateId: 'contact-form', locale: 'ar' }).then((res) => {
+      expect(res.body.title).to.eq('نموذج تواصل')
+      cy.request('POST', `/api/forms/${res.body.id}/publish`)
+      // An English visitor: the page stays left to right, the form itself is right to left.
+      cy.visit(`/f/${res.body.slug}`, {
+        onBeforeLoad: (w) => w.localStorage.setItem('locale', 'en'),
+      })
+    })
+    cy.get('html').should('have.attr', 'dir', 'ltr')
+    cy.get('[lang="ar"][dir="rtl"]').should('exist')
+    cy.findByRole('heading', { name: /^ما اسمك؟/ })
+    cy.findByRole('button', { name: 'موافق' }).click()
+    cy.findByText('هذا السؤال يحتاج إلى إجابة.').should('be.visible')
+  })
+
   it('answers API errors in the language asked for', () => {
     cy.request({
       method: 'POST',

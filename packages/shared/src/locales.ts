@@ -1,11 +1,25 @@
 /** The languages Poppyform speaks. No imports, so any module can use these. */
 
-export const LOCALES = ['en', 'tr', 'es'] as const
+export const LOCALES = ['en', 'tr', 'es', 'ar'] as const
 export type Locale = (typeof LOCALES)[number]
 export const DEFAULT_LOCALE: Locale = 'en'
 
 /** Each language's own name, for the language switcher. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', tr: 'Türkçe', es: 'Español' }
+export const LOCALE_NAMES: Record<Locale, string> = {
+  en: 'English',
+  tr: 'Türkçe',
+  es: 'Español',
+  ar: 'العربية',
+}
+
+/** Arabic is written right to left: the whole layout mirrors. */
+export const dirOf = (locale: Locale): 'ltr' | 'rtl' => (locale === 'ar' ? 'rtl' : 'ltr')
+
+/**
+ * The locale for Intl (numbers, dates). Arabic keeps Western digits (1, 2, 3): they're
+ * common in Arabic interfaces and match the digits typed into forms and shown in charts.
+ */
+export const intlLocale = (locale: string) => (locale === 'ar' ? 'ar-u-nu-latn' : locale)
 
 export const isLocale = (value: unknown): value is Locale =>
   typeof value === 'string' && (LOCALES as readonly string[]).includes(value)

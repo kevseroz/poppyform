@@ -1,10 +1,10 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { formTemplates, type FormTemplate } from '@poppyform/shared'
+import { formTemplates, type FormTemplate, intlLocale } from '@poppyform/shared'
 import { loadThemeFont, themeStyle } from '@/features/form-view/themeStyle'
 
 export const monthName = (day: Date, locale: string) =>
-  new Intl.DateTimeFormat(locale, { month: 'long' }).format(day)
+  new Intl.DateTimeFormat(intlLocale(locale), { month: 'long' }).format(day)
 
 /** Templates show their first screen in their own font, so fetch the ones not bundled. */
 export function useTemplateFonts() {
@@ -34,7 +34,7 @@ function Thumb({ template }: { template: FormTemplate }) {
 }
 
 export const cardClass =
-  'group flex flex-col rounded-3xl border border-border bg-surface p-2 text-left transition-[box-shadow,translate,opacity] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0 disabled:pointer-events-none disabled:opacity-50'
+  'group flex flex-col rounded-3xl border border-border bg-surface p-2 text-start transition-[box-shadow,translate,opacity] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0 disabled:pointer-events-none disabled:opacity-50'
 
 /**
  * A template as a card. The caller supplies the element (a button in the picker, a link on

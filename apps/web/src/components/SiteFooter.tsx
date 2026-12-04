@@ -26,7 +26,7 @@ export function SiteFooter() {
               {t('footer.contact')}
             </a>
           </nav>
-          <div className="-my-2 -mr-3">
+          <div className="-my-2 -me-3">
             <LanguageMenu up />
           </div>
         </div>

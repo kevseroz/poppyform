@@ -23,7 +23,7 @@ export function Switch({
       aria-describedby={hint ? hintId : undefined}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between gap-4 rounded-xl py-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
+      className="flex w-full items-center justify-between gap-4 rounded-xl py-1.5 text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
     >
       <span className="flex flex-col">
         <span className="text-sm font-medium">{label}</span>
@@ -43,7 +43,7 @@ export function Switch({
         <span
           className={cn(
             'size-5 rounded-full bg-surface shadow-sm transition-transform duration-150 ease-out',
-            checked && 'translate-x-4',
+            checked && 'translate-x-4 rtl:-translate-x-4',
           )}
         />
       </span>

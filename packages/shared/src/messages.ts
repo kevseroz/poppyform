@@ -1,6 +1,6 @@
 import { PASSWORD_MIN } from './auth'
 import { FORM_TITLE_MAX } from './forms'
-import { DEFAULT_LOCALE, type Locale } from './locales'
+import { DEFAULT_LOCALE, intlLocale, type Locale } from './locales'
 
 /**
  * The messages both sides share: answer checks, publish problems, logic
@@ -340,7 +340,115 @@ const es: Messages = {
   },
 }
 
-export const MESSAGES: Record<Locale, Messages> = { en, tr, es }
+const ar: Messages = {
+  answer: {
+    text: 'اكتب إجابتك نصًا.',
+    tooLong: 'اجعلها أقل من {{max}} حرف.',
+    number: 'أدخل رقمًا.',
+    wholeNumber: 'أدخل عددًا صحيحًا.',
+    min: 'أدخل {{min}} أو أكثر.',
+    max: 'أدخل {{max}} أو أقل.',
+    date: 'اختر تاريخًا.',
+    realDate: 'اختر تاريخًا صحيحًا.',
+    required: 'هذا السؤال يحتاج إلى إجابة.',
+    email: 'أدخل بريدًا إلكترونيًا مثل name@example.com.',
+    pickOne: 'اختر خيارًا واحدًا.',
+    pickOneOf: 'اختر أحد الخيارات.',
+    pickFrom: 'اختر من بين الخيارات.',
+    pickOnce: 'اختر كل خيار مرة واحدة.',
+    otherTooLong: 'اجعل إجابة “أخرى” أقل من 500 حرف.',
+    atLeast: 'اختر {{count}} على الأقل.',
+    atMost: 'اختر {{count}} على الأكثر.',
+    score: 'اختر درجة من {{min}} إلى {{max}}.',
+    yesNo: 'اختر نعم أو لا.',
+    unknownQuestion: 'هذا السؤال غير موجود في النموذج.',
+  },
+  publish: {
+    noQuestions: 'أضف سؤالًا واحدًا على الأقل.',
+    ruleOn: 'قاعدة منطقية في السؤال {{n}}: {{problem}}',
+    rule: 'قاعدة منطقية: {{problem}}',
+    noTitle: 'السؤال {{n}} يحتاج إلى عنوان.',
+    emptyOption: 'في السؤال {{n}} خيار فارغ.',
+    sameOption: 'في السؤال {{n}} الخيار نفسه مرتين.',
+  },
+  logic: {
+    questionDeleted: 'سؤالها حُذف.',
+    typeChanged: 'تغيّر نوع السؤال. اختر الشرط مرة أخرى.',
+    optionDeleted: 'اختر خيارًا (الخيار الذي كانت تستخدمه حُذف).',
+    noValue: 'املأ القيمة.',
+    targetDeleted: 'السؤال الذي تنتقل إليه حُذف.',
+    backwards: 'تنتقل إلى الخلف. اختر سؤالًا لاحقًا.',
+    skipsNothingEnd: 'هذه القاعدة لا تتخطى شيئًا: النموذج ينتهي بعد هذا السؤال على أي حال.',
+    skipsNothing:
+      'هذه القاعدة لا تتخطى شيئًا: السؤال {{n}} يأتي مباشرة بعده على أي حال. هل تغيّر ترتيب الأسئلة؟ اختر إلى أين تنتقل.',
+  },
+  theme: {
+    hex: 'استخدم لونًا مثل ‎#1a2b3c.',
+    textContrast: 'النص صعب القراءة على هذه الخلفية. اجعل أحدهما أفتح أو أغمق.',
+    accentContrast: 'لون التمييز صعب الرؤية على هذه الخلفية.',
+    buttonContrast: 'نص الأزرار صعب القراءة على لون التمييز.',
+  },
+  fields: {
+    email: 'أدخل بريدًا إلكترونيًا مثل name@example.com.',
+    nameRequired: 'أخبرنا باسمك.',
+    nameTooLong: 'اجعل اسمك أقل من 80 حرفًا.',
+    passwordShort: `استخدم ${PASSWORD_MIN} أحرف على الأقل.`,
+    passwordLong: 'كلمة المرور هذه طويلة جدًا.',
+    passwordRequired: 'أدخل كلمة المرور.',
+    titleRequired: 'أعطِ النموذج عنوانًا.',
+    titleTooLong: `اجعل العنوان أقل من ${FORM_TITLE_MAX} حرفًا.`,
+    invalidId: 'معرّف غير صالح.',
+    duplicateId: 'معرّف مكرر.',
+    maxBelowMin: 'يجب ألا يقل الحد الأقصى عن الحد الأدنى.',
+    nothingToChange: 'أرسل حقلًا واحدًا على الأقل لتغييره.',
+    draftNeedsRevision: 'أرسل draftContent وbaseRevision معًا.',
+  },
+  errors: {
+    invalidFields: 'بعض الحقول غير صالحة.',
+    notFound: 'غير موجود',
+    sendJson: 'أرسل JSON.',
+    badJson: 'محتوى الطلب ليس JSON صالحًا.',
+    server: 'حدث خطأ ما. حاول مرة أخرى.',
+    emailTaken: 'يوجد حساب بهذا البريد الإلكتروني بالفعل.',
+    emailTakenField: 'يوجد حساب بهذا البريد الإلكتروني بالفعل. سجّل الدخول بدلًا من ذلك.',
+    wrongLogin: 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+    loginRequired: 'سجّل الدخول للمتابعة.',
+    demoNoDelete: 'الحسابات التجريبية تحذف نفسها بعد 24 ساعة.',
+    wrongPassword: 'كلمة المرور غير صحيحة.',
+    tooManyAttempts: 'محاولات كثيرة جدًا. انتظر بضع دقائق ثم حاول مرة أخرى.',
+    tooManyDemos: 'حسابات تجريبية كثيرة جدًا من شبكتك. حاول لاحقًا.',
+    unknownTemplate: 'هذا القالب غير موجود.',
+    unknownTemplateField: 'قالب غير معروف.',
+    changedElsewhere:
+      'تغيّر هذا النموذج في مكان آخر (علامة تبويب أخرى؟). أعد التحميل لترى أحدث نسخة.',
+    draftUnreadable: 'لا يمكن نشر هذه المسودة. أعد تحميل المحرر.',
+    fixBeforePublish: 'أصلح هذه قبل النشر.',
+    publishing: 'هذا النموذج قيد النشر الآن. حاول مرة أخرى بعد قليل.',
+    closed: 'هذا النموذج لا يستقبل إجابات الآن.',
+    formUpdated: 'تم تحديث هذا النموذج للتو. أعد تحميل الصفحة لترى النسخة الجديدة.',
+    alreadySent: 'تم إرسال هذه الإجابات بالفعل.',
+    answersInvalid: 'بعض الإجابات تحتاج إلى مراجعة.',
+  },
+  answers: {
+    other: 'أخرى',
+    otherText: 'أخرى: {{text}}',
+    yes: 'نعم',
+    no: 'لا',
+    deletedOption: '(خيار محذوف)',
+  },
+  forms: {
+    untitled: 'نموذج بلا عنوان',
+    copyOf: 'نسخة من {{title}}',
+  },
+  csv: {
+    submittedAt: 'وقت الإرسال (UTC)',
+    version: 'النسخة',
+    device: 'الجهاز',
+    removed: '{{title}} (محذوف)',
+  },
+}
+
+export const MESSAGES: Record<Locale, Messages> = { en, tr, es, ar }
 
 /** Every message key, like "answer.required". */
 type Keys<T> = {
@@ -369,7 +477,7 @@ export function translate(locale: Locale, message: Msg | string): string {
   return text.replace(/\{\{(\w+)\}\}/g, (whole, name: string) => {
     const value = message.values?.[name]
     if (value === undefined) return whole
-    if (typeof value === 'number') return value.toLocaleString(locale)
+    if (typeof value === 'number') return value.toLocaleString(intlLocale(locale))
     return typeof value === 'string' ? value : translate(locale, value)
   })
 }

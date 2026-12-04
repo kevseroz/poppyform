@@ -21,6 +21,7 @@ export function TextArea({ label, hint, error, id, className, ...props }: TextAr
         rows={2}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
+        dir="auto"
         className={cn(
           'field-sizing-content min-h-11 resize-none rounded-xl border border-border bg-surface px-3.5 py-2.5 text-base text-text',
           'placeholder:text-text-muted',

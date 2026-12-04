@@ -94,8 +94,10 @@ export function Menu({
           role="menu"
           aria-label={label}
           className={cn(
-            'absolute right-0 z-20 w-44 rounded-2xl border border-border bg-surface p-1.5 shadow-pop',
-            up ? 'bottom-full mb-1 origin-bottom-right' : 'mt-1 origin-top-right',
+            'absolute end-0 z-20 w-44 rounded-2xl border border-border bg-surface p-1.5 shadow-pop',
+            up
+              ? 'bottom-full mb-1 origin-bottom-right rtl:origin-bottom-left'
+              : 'mt-1 origin-top-right rtl:origin-top-left',
           )}
         >
           {items.map((item) => (
@@ -110,7 +112,7 @@ export function Menu({
                 item.onSelect()
               }}
               className={cn(
-                'flex h-9 w-full items-center justify-between gap-2 rounded-xl px-3 text-left hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none',
+                'flex h-9 w-full items-center justify-between gap-2 rounded-xl px-3 text-start hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none',
                 item.danger && 'text-danger',
               )}
             >

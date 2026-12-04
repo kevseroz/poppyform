@@ -67,7 +67,7 @@ export function Preview({
           <p className="mt-1.5 text-text-muted">{t('builder.preview.pickType')}</p>
           <TypePicker
             onPick={addQuestion}
-            className="mt-6 rounded-3xl border border-border bg-surface p-2 text-left"
+            className="mt-6 rounded-3xl border border-border bg-surface p-2 text-start"
           />
         </div>
       </div>

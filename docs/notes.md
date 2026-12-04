@@ -504,3 +504,26 @@ What each stage built, why it was built that way, and what else could have been 
 **How:** one entry in `LOCALES`, a shared message catalog, a web catalog (7.8 kB gzipped, loaded only when picked) and a third text for each template (`tx(en, tr, es)`). The types made this a checklist: until every key and template text had a Spanish version, the build failed.
 
 **Cost to keep in mind:** templates live in the shared package and every language's version is in the main bundle (about 3 kB gzipped per language). If more languages come, templates should load per language too.
+
+### Arabic and right-to-left
+
+**What changed**
+
+- **Arabic everywhere:** the app, shared messages and all 10 templates. Picking العربية turns the whole layout right to left: the header, side panels, menus, charts and the fill page mirror, and arrows that point along the reading direction (back, undo, the question number arrow) flip.
+- **Forms keep their own direction.** An Arabic form is right to left even when the visitor's app is in English, and an English form stays left to right inside the Arabic app.
+- **Arabic letters** use IBM Plex Sans Arabic next to every theme font, since the theme fonts have no Arabic.
+
+**How**
+
+- **Logical CSS instead of left/right:** about 60 Tailwind classes changed from `ml-`/`pr-`/`left-`/`text-left`/`border-r` to `ms-`/`pe-`/`start-`/`text-start`/`border-e`, so one stylesheet works in both directions. The few things with no logical version (transform origins, a gradient, the switch thumb, a sticky column's shadow) get an `rtl:` variant.
+- **`dir` follows the language:** `<html dir>` is set with the app's language, and the form container sets its own `dir` and `lang`. The `rtl:` variant is redefined with `:dir(rtl)`, so it follows the nearest direction, not any right-to-left ancestor.
+- **The owner's text keeps its direction:** question titles, form titles and answers are wrapped in `<bdi>` or `dir="auto"`, so "How often do you visit?" in the Arabic app doesn't end up with its question mark on the wrong side. Emails and links are always left to right.
+- **Western digits in Arabic** (`ar-u-nu-latn`): they match the numbers typed into forms and the 0–10 scales.
+- **Plurals:** Arabic has six plural forms. Text with a count is worded to read correctly with any number ("الأسئلة: 5"), and i18next falls back to the general form.
+- **The font loads only when needed:** its `@font-face` rules cover Arabic letters only (`unicode-range`), so pages without Arabic never download it.
+
+**Why**
+
+- **Right to left is more than translated text.** Building it into the layout (logical properties, `dir` per form) means a fourth or fifth language is now just a catalog and a column of template text.
+
+**Before calling Arabic finished:** a native speaker should read the Arabic text. It was written carefully, but it hasn't been checked by one.

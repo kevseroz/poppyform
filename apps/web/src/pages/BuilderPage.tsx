@@ -164,7 +164,7 @@ function Builder({ form }: { form: FormDetail }) {
           <TitleEditor form={form} onError={setTitleError} />
           <Badge tone={statusTone[form.status]}>{t(`forms.status.${form.status}`)}</Badge>
         </div>
-        <span className="ml-auto sm:ml-0">
+        <span className="ms-auto sm:ms-0">
           <SaveIndicator status={status} titleError={titleError} />
         </span>
         <div className="flex items-center">
@@ -239,7 +239,7 @@ function Builder({ form }: { form: FormDetail }) {
             {name === 'logic' && logicIssues > 0 && (
               <span
                 aria-label={t('builder.toCheck', { count: logicIssues })}
-                className="ml-1.5 inline-grid size-5 place-items-center rounded-full bg-warning-soft text-xs text-warning tabular-nums"
+                className="ms-1.5 inline-grid size-5 place-items-center rounded-full bg-warning-soft text-xs text-warning tabular-nums"
               >
                 {logicIssues}
               </span>
@@ -266,7 +266,7 @@ function Builder({ form }: { form: FormDetail }) {
                       setTab('questions')
                       select(p.id)
                     }}
-                    className="rounded-sm text-left underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
+                    className="rounded-sm text-start underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
                   >
                     {p.message}
                   </button>
@@ -311,7 +311,7 @@ function Builder({ form }: { form: FormDetail }) {
         <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[22rem_minmax(0,1fr)]">
           <aside
             aria-label={t('builder.regions.design')}
-            className="order-2 border-t border-border bg-surface lg:order-none lg:overflow-y-auto lg:border-t-0 lg:border-r"
+            className="order-2 border-t border-border bg-surface lg:order-none lg:overflow-y-auto lg:border-t-0 lg:border-e"
           >
             <DesignPanel />
           </aside>
@@ -326,7 +326,7 @@ function Builder({ form }: { form: FormDetail }) {
         <div className="grid flex-1 lg:min-h-0 lg:grid-cols-[18rem_minmax(0,1fr)_21rem]">
           <aside
             aria-label={t('builder.regions.questions')}
-            className="border-b border-border bg-surface lg:overflow-y-auto lg:border-r lg:border-b-0"
+            className="border-b border-border bg-surface lg:overflow-y-auto lg:border-e lg:border-b-0"
           >
             <QuestionList onOpenLogic={() => setTab('logic')} />
           </aside>
@@ -338,7 +338,7 @@ function Builder({ form }: { form: FormDetail }) {
           </section>
           <aside
             aria-label={t('builder.regions.settings')}
-            className="border-t border-border bg-surface lg:overflow-y-auto lg:border-t-0 lg:border-l"
+            className="border-t border-border bg-surface lg:overflow-y-auto lg:border-t-0 lg:border-s"
           >
             <Settings />
           </aside>

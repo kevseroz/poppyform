@@ -13,7 +13,7 @@ const triggers: Record<Variant, string> = {
   // Inline controls in a row (logic rules). 16px on phones so iOS doesn't zoom in.
   compact: 'h-10 rounded-xl px-3 text-base sm:text-sm',
   // A filter in a toolbar (results date range).
-  pill: 'h-9 rounded-full pr-3 pl-4 text-base sm:text-sm',
+  pill: 'h-9 rounded-full pe-3 ps-4 text-base sm:text-sm',
 }
 
 function ChevronIcon() {
@@ -78,7 +78,7 @@ export function Dropdown({
         id={id}
         {...aria}
         className={cn(
-          'group flex min-w-0 items-center justify-between gap-2 border border-border bg-surface text-left text-text',
+          'group flex min-w-0 items-center justify-between gap-2 border border-border bg-surface text-start text-text',
           'transition-colors duration-150 hover:border-text-muted/40',
           'focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring',
           'data-placeholder:text-text-muted data-[state=open]:border-text-muted/40',
@@ -111,12 +111,12 @@ export function Dropdown({
                 value={o.value}
                 disabled={o.disabled}
                 className={cn(
-                  'relative flex min-h-9 cursor-default items-center rounded-xl py-1.5 pr-3 pl-8 text-sm outline-none select-none',
+                  'relative flex min-h-9 cursor-default items-center rounded-xl py-1.5 pe-3 ps-8 text-sm outline-none select-none',
                   'data-highlighted:bg-surface-muted data-[state=checked]:font-medium',
                   'data-disabled:text-text-muted',
                 )}
               >
-                <RadixSelect.ItemIndicator className="absolute left-2.5 text-accent">
+                <RadixSelect.ItemIndicator className="absolute start-2.5 text-accent">
                   <CheckIcon />
                 </RadixSelect.ItemIndicator>
                 <RadixSelect.ItemText>{o.label}</RadixSelect.ItemText>

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import { defaultTheme, type FormStatus, type FormSummary } from '@poppyform/shared'
+import { defaultTheme, type FormStatus, type FormSummary, intlLocale } from '@poppyform/shared'
 import { AppHeader } from '@/components/AppHeader'
 import { LogoMark } from '@/components/Logo'
 import { Badge } from '@/components/ui/Badge'
@@ -213,7 +213,7 @@ export function FormsPage() {
                 stroke="currentColor"
                 strokeWidth="2"
                 aria-hidden
-                className="pointer-events-none absolute left-4 text-text-muted"
+                className="pointer-events-none absolute start-4 text-text-muted"
               >
                 <circle cx="7" cy="7" r="4.75" />
                 <path d="m10.5 10.5 3 3" strokeLinecap="round" />
@@ -223,7 +223,7 @@ export function FormsPage() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('forms.search')}
-                className="h-11 w-full rounded-full border border-border bg-surface pr-4 pl-10 text-base text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
+                className="h-11 w-full rounded-full border border-border bg-surface pe-4 ps-10 text-base text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
               />
             </label>
           </div>
@@ -312,12 +312,12 @@ export function FormsPage() {
                           ring,
                         )}
                       >
-                        {form.title}
+                        <bdi>{form.title}</bdi>
                       </Link>
                       <Menu
                         label={t('forms.actionsFor', { title: form.title })}
                         items={menuFor(form)}
-                        className="-mt-1 -mr-1 shrink-0"
+                        className="-mt-1 -me-1 shrink-0"
                       >
                         <DotsIcon />
                       </Menu>
@@ -332,7 +332,7 @@ export function FormsPage() {
                     </div>
                     <p className="flex items-baseline gap-1.5 border-t border-border pt-3">
                       <span className="font-display text-2xl font-semibold tabular-nums">
-                        {form.responseCount.toLocaleString(i18n.language)}
+                        {form.responseCount.toLocaleString(intlLocale(i18n.language))}
                       </span>
                       <span className="text-sm text-text-muted">
                         {t('forms.responses', { count: form.responseCount })}

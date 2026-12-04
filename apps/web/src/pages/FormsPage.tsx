@@ -1,10 +1,11 @@
-import { useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { defaultTheme, type FormStatus, type FormSummary } from '@poppyform/shared'
 import { AppHeader } from '@/components/AppHeader'
 import { LogoMark } from '@/components/Logo'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { Loader } from '@/components/ui/Loader'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { DotsIcon, Menu } from '@/components/ui/Menu'
 import {
@@ -17,6 +18,9 @@ import {
 import { themeStyle } from '@/features/form-view/themeStyle'
 import { cn } from '@/lib/cn'
 import { timeAgo } from '@/lib/time'
+
+// The templates and their picker download only when someone starts a new form.
+const TemplatePicker = lazy(() => import('@/features/templates/TemplatePicker'))
 
 type Filter = 'all' | FormStatus
 
@@ -48,6 +52,27 @@ export function FormsPage() {
   const [filter, setFilter] = useState<Filter>('all')
   const [toDelete, setToDelete] = useState<FormSummary | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
+  const [picking, setPicking] = useState(false)
+
+  // /forms?template=<id> (from the landing page) creates that template straight away.
+  // The server checks the id; an unknown one comes back as an error message.
+  const [params, setParams] = useSearchParams()
+  const fromLink = params.get('template')
+  const started = useRef(false)
+  useEffect(() => {
+    if (!fromLink || started.current) return
+    started.current = true
+    create.mutate(
+      { templateId: fromLink },
+      {
+        onSuccess: (form) => navigate(`/forms/${form.id}`, { replace: true }),
+        onError: (err) => {
+          setActionError(err.message)
+          setParams({}, { replace: true })
+        },
+      },
+    )
+  }, [fromLink, create, navigate, setParams])
 
   const all = useMemo(() => forms.data ?? [], [forms.data])
 
@@ -74,10 +99,7 @@ export function FormsPage() {
 
   function createForm() {
     setActionError(null)
-    create.mutate(undefined, {
-      onSuccess: (form) => navigate(`/forms/${form.id}`),
-      onError: fail,
-    })
+    setPicking(true)
   }
 
   function menuFor(form: FormSummary) {
@@ -110,6 +132,14 @@ export function FormsPage() {
 
   const hasForms = all.length > 0
 
+  if (fromLink && !actionError) {
+    return (
+      <div className="grid min-h-dvh place-items-center">
+        <Loader size={36} label="Setting up your form" />
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-dvh pb-24">
       <AppHeader />
@@ -125,7 +155,7 @@ export function FormsPage() {
             </p>
           </div>
           {(hasForms || forms.isPending) && (
-            <Button onClick={createForm} loading={create.isPending} disabled={forms.isPending}>
+            <Button onClick={createForm} disabled={forms.isPending}>
               <span aria-hidden className="text-xl leading-none">
                 +
               </span>
@@ -223,9 +253,9 @@ export function FormsPage() {
             <LogoMark size={36} />
             <p className="mt-4 font-display text-2xl font-semibold">Plant your first form</p>
             <p className="mt-2 max-w-sm text-pretty text-text-muted">
-              Start blank, ask one question at a time, and share the link when it’s ready.
+              Start blank or from a template, and share the link when it’s ready.
             </p>
-            <Button className="mt-6" onClick={createForm} loading={create.isPending}>
+            <Button className="mt-6" onClick={createForm}>
               Create a form
             </Button>
           </div>
@@ -314,6 +344,12 @@ export function FormsPage() {
           </ul>
         )}
       </main>
+
+      {picking && (
+        <Suspense fallback={null}>
+          <TemplatePicker onClose={() => setPicking(false)} />
+        </Suspense>
+      )}
 
       <ConfirmDialog
         open={toDelete !== null}

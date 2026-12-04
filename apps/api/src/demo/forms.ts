@@ -1,12 +1,18 @@
 import {
-  defaultScreens,
-  THEME_PRESETS,
+  date,
+  dropdown,
+  email,
+  formContent as content,
+  longText,
+  multi,
+  number,
+  rating,
+  rule,
+  shortText,
+  single,
+  yesNo,
   type Answers,
   type DraftContent,
-  type Question,
-  type QuestionOf,
-  type Rule,
-  type Theme,
 } from '@poppyform/shared'
 import type { Rng } from './rng'
 
@@ -26,98 +32,6 @@ export type DemoForm = {
   ageDays: number
   answer: (r: Rng) => Answers
 }
-
-const theme = (id: string): Theme => structuredClone(THEME_PRESETS.find((p) => p.id === id)!.theme)
-
-// Builders that fill in every field a question type needs. `key` makes the option ids.
-const base = (id: string, title: string, required = true) => ({
-  id: `q_${id}`,
-  title,
-  description: '',
-  required,
-})
-const opts = (key: string, labels: string[]) =>
-  labels.map((label, i) => ({ id: `o_${key}${String.fromCharCode(97 + i)}`, label }))
-
-const shortText = (id: string, title: string, required = true): QuestionOf<'short_text'> => ({
-  ...base(id, title, required),
-  type: 'short_text',
-  placeholder: '',
-  maxLength: null,
-})
-const longText = (id: string, title: string, required = true): QuestionOf<'long_text'> => ({
-  ...base(id, title, required),
-  type: 'long_text',
-  placeholder: '',
-  maxLength: null,
-})
-const email = (id: string, title: string, required = true): QuestionOf<'email'> => ({
-  ...base(id, title, required),
-  type: 'email',
-  placeholder: '',
-})
-const single = (
-  id: string,
-  title: string,
-  labels: string[],
-  allowOther = false,
-): QuestionOf<'single_choice'> => ({
-  ...base(id, title),
-  type: 'single_choice',
-  options: opts(id, labels),
-  allowOther,
-  shuffle: false,
-})
-const multi = (
-  id: string,
-  title: string,
-  labels: string[],
-  extra: Partial<QuestionOf<'multiple_choice'>> = {},
-): QuestionOf<'multiple_choice'> => ({
-  ...base(id, title),
-  type: 'multiple_choice',
-  options: opts(id, labels),
-  allowOther: false,
-  shuffle: false,
-  minSelected: null,
-  maxSelected: null,
-  ...extra,
-})
-const dropdown = (id: string, title: string, labels: string[]): QuestionOf<'dropdown'> => ({
-  ...base(id, title),
-  type: 'dropdown',
-  options: opts(id, labels),
-})
-const rating = (
-  id: string,
-  title: string,
-  scale: 'stars' | 'nps',
-  lowLabel = '',
-  highLabel = '',
-): QuestionOf<'rating'> => ({ ...base(id, title), type: 'rating', scale, lowLabel, highLabel })
-
-const rule = (
-  id: string,
-  questionId: string,
-  when: Omit<Rule['when'], 'questionId'>,
-  jumpTo: string,
-): Rule => ({
-  id: `r_${id}`,
-  when: { questionId, ...when },
-  then: { jumpTo },
-})
-
-const content = (
-  questions: Question[],
-  rules: Rule[],
-  themeId: string,
-  screens: Partial<DraftContent['screens']> = {},
-): DraftContent => ({
-  questions,
-  rules,
-  screens: { ...structuredClone(defaultScreens), ...screens },
-  theme: theme(themeId),
-})
 
 const optionId = (q: { options: { id: string }[] }, i: number) => q.options[i]!.id
 /** Weighted pick among a question's options, by index: [[0, 5], [1, 2], …]. */
@@ -180,14 +94,11 @@ const daysFromNow = (days: number) =>
 // --- 1. Customer feedback: NPS with a logic jump ------------------------------------------
 
 const cf = {
-  nps: rating(
-    'cfnps',
-    'How likely are you to recommend Loop Coffee to a friend?',
-    'nps',
-    'Not likely',
-    'Very likely',
-  ),
-  wrong: longText('cfwrong', 'Sorry to hear that. What went wrong?', false),
+  nps: rating('cfnps', 'How likely are you to recommend Loop Coffee to a friend?', 'nps', {
+    lowLabel: 'Not likely',
+    highLabel: 'Very likely',
+  }),
+  wrong: longText('cfwrong', 'Sorry to hear that. What went wrong?', { required: false }),
   likes: multi(
     'cflike',
     'What do you like most about us?',
@@ -201,8 +112,8 @@ const cf = {
     'Less often',
   ]),
   stars: rating('cfstar', 'How was your last visit?', 'stars'),
-  more: longText('cfmore', 'Anything else you’d like to tell us?', false),
-  email: email('cfmail', 'Your email, if you’d like a reply', false),
+  more: longText('cfmore', 'Anything else you’d like to tell us?', { required: false }),
+  email: email('cfmail', 'Your email, if you’d like a reply', { required: false }),
 }
 
 const customerFeedback: DemoForm = {
@@ -287,15 +198,12 @@ const customerFeedback: DemoForm = {
 const ev = {
   name: shortText('evname', 'What’s your name?'),
   email: email('evmail', 'Your email, for the calendar invite'),
-  inPerson: {
-    ...base('evhere', 'Will you join us in person?'),
-    type: 'yes_no',
-  } as QuestionOf<'yes_no'>,
+  inPerson: yesNo('evhere', 'Will you join us in person?'),
   diet: single(
     'evdiet',
     'Any dietary needs for the dinner?',
     ['None', 'Vegetarian', 'Vegan', 'Gluten-free'],
-    true,
+    { allowOther: true },
   ),
   talks: multi(
     'evtalk',
@@ -317,10 +225,7 @@ const ev = {
     'Student',
     'Founder',
   ]),
-  first: {
-    ...base('evfirst', 'Is this your first meetup with us?'),
-    type: 'yes_no',
-  } as QuestionOf<'yes_no'>,
+  first: yesNo('evfirst', 'Is this your first meetup with us?'),
 }
 
 const eventSignup: DemoForm = {
@@ -370,16 +275,14 @@ const eventSignup: DemoForm = {
 const job = {
   name: shortText('jbname', 'Full name'),
   email: email('jbmail', 'Email'),
-  years: {
-    ...base('jbyear', 'How many years have you worked with React?'),
-    type: 'number',
+  years: number('jbyear', 'How many years have you worked with React?', {
     min: 0,
     max: 40,
     integer: true,
-  } as QuestionOf<'number'>,
+  }),
   where: single('jbwhere', 'Where would you like to work?', ['Remote', 'Hybrid', 'In the office']),
-  start: { ...base('jbstart', 'Earliest start date'), type: 'date' } as QuestionOf<'date'>,
-  link: shortText('jblink', 'Link to your portfolio or GitHub', false),
+  start: date('jbstart', 'Earliest start date'),
+  link: shortText('jblink', 'Link to your portfolio or GitHub', { required: false }),
   why: longText('jbwhy', 'Why do you want to join us?'),
 }
 
@@ -457,15 +360,12 @@ const pr = {
     'Handwriting',
     'Better export',
   ]),
-  price: rating(
-    'prprice',
-    'How do you feel about the price?',
-    'stars',
-    'Too expensive',
-    'Great value',
-  ),
+  price: rating('prprice', 'How do you feel about the price?', 'stars', {
+    lowLabel: 'Too expensive',
+    highLabel: 'Great value',
+  }),
   nps: rating('prnps', 'How likely are you to recommend Notely?', 'nps'),
-  better: longText('prbetter', 'What’s one thing we could do better?', false),
+  better: longText('prbetter', 'What’s one thing we could do better?', { required: false }),
 }
 
 const productResearch: DemoForm = {

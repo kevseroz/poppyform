@@ -17,6 +17,7 @@ describe('delete account', () => {
     cy.findByLabelText('Password').type(password)
     cy.findByRole('button', { name: 'Create account' }).click()
     cy.findByRole('button', { name: 'Create a form' }).click()
+    cy.findByRole('button', { name: /Blank form/ }).click()
     cy.location('pathname').should('match', /^\/forms\/[0-9a-f-]{36}$/)
     cy.visit('/forms')
     cy.findByText('Untitled form')

@@ -5,6 +5,7 @@ import {
   defaultTheme,
   draftContentSchema,
   emptyDraftContent,
+  findTemplate,
   FORM_TITLE_MAX,
   publishProblems,
   themeSchema,
@@ -102,7 +103,16 @@ formsRouter.get('/', async (req, res) => {
 
 formsRouter.post('/', async (req, res) => {
   const input = parseBody(createFormSchema, req.body)
-  const form = await createWithSlug({ title: input.title, ownerId: currentUserId(req) })
+  // A template id picks content from the shared list; the client never sends the content.
+  const template = input.templateId === undefined ? undefined : findTemplate(input.templateId)
+  if (input.templateId !== undefined && !template) {
+    throw new HttpError(400, 'That template doesn’t exist.', { templateId: ['Unknown template.'] })
+  }
+  const form = await createWithSlug({
+    title: input.title ?? template?.title,
+    ...(template && { draftContent: structuredClone(template.content) as Prisma.InputJsonValue }),
+    ownerId: currentUserId(req),
+  })
   res.status(201).location(`/forms/${form.id}`).json(toSummary(form))
 })
 

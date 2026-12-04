@@ -432,3 +432,23 @@ What each stage built, why it was built that way, and what else could have been 
 
 - **HTML over a chart library** here: the charts are bars and strips, which CSS does well, they're readable at any size, and labels are real text (selectable, translatable, accessible).
 - **Colour follows the entity, not the rank** (dataviz rule): if colours were assigned after sorting, filtering by date could repaint an option and mislead.
+
+### Templates
+
+**What changed**
+
+- **"New form" opens a picker:** "Blank form" first, then template cards. Each card shows the template's first screen in its own theme and font, the question count, and whether it has logic.
+- **10 templates.** Seasonal ones (holiday party RSVP, Secret Santa, year-end team check-in, New Year goals, year-end customer survey) carry the months they're in season and are shown first under "This season"; the rest (event feedback, contact, workshop sign-up, job application, feature request) are useful all year. Several use logic, e.g. "can't make it" skips the rest of the RSVP.
+- **Picking one creates an ordinary draft** with a copy of the content, so everything can be edited and nothing is live until it's published.
+- **Landing page:** "Start from a template" shows six cards, the season's first. A card links to `/forms?template=<id>`: logged in, the form is created straight away; logged out, sign-up comes first and then returns to the same link.
+
+**How**
+
+- **Templates live in `packages/shared`**, written with small question builders (`shortText`, `single`, `rule`…) that the demo account's forms now use too. A unit test checks every template against the draft schema, the publish checks and the logic warnings, so a broken template fails CI.
+- **The client sends only `templateId`;** the API looks it up and copies the content. Nobody can create a form with content the server didn't write, and an unknown id is a 400 with a readable message.
+- **Bundle:** the picker is loaded only when someone starts a new form; the shared package is marked side-effect free so pages that don't show templates don't carry them. The landing section adds ~2.4 kB gzipped.
+
+**Why**
+
+- **A blank page is the hardest place to start.** A template shows what a good form looks like (welcome screen, logic, a matching theme) and gets people to "published" faster.
+- **Seasonal first, by month:** the right templates show up at the right time without anyone curating them. More seasons can be added by giving a template its months.

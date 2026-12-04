@@ -9,6 +9,7 @@ Forms people enjoy filling in. Build one-question-at-a-time forms and surveys, a
 ## Features
 
 - **Builder:** 10 question types, drag to reorder, live desktop/phone preview, autosave with undo and redo.
+- **Templates:** 10 ready-made forms (questions, logic, theme), with the season's ones first, e.g. a holiday party RSVP and a year-end check-in in December.
 - **Logic:** "if the answer is X, go to question 5" rules. They only jump forward, and broken rules block publishing.
 - **Themes:** 12 presets (six named after flowers), or your own background, text and accent colors, font, corners and background style. Softer shades are derived and checked for contrast.
 - **Publishing with versions:** each publish freezes a copy. Edits stay private until you publish again, and every response keeps the version it answered.
@@ -91,7 +92,7 @@ See [docs/deploy.md](docs/deploy.md): GitHub, then the API on Render (`render.ya
 | `DELETE /auth/me`                                 | Delete the account and all its forms and responses (asks for the password; not for demo accounts)            |
 | `POST /auth/demo`                                 | Create a private demo account with sample data and log in (5 per hour per IP)                                |
 | `GET /forms`                                      | List forms, newest edit first                                                                                |
-| `POST /forms`                                     | Create a form                                                                                                |
+| `POST /forms`                                     | Create a form, blank or from a `templateId`                                                                  |
 | `GET /forms/:id`                                  | One form with its draft questions                                                                            |
 | `PATCH /forms/:id`                                | Rename, archive or restore; or save the draft (`draftContent` + `baseRevision`, 409 if it changed elsewhere) |
 | `DELETE /forms/:id`                               | Delete for good                                                                                              |

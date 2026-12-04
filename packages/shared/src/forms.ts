@@ -41,7 +41,11 @@ export const formDetailSchema = formSummarySchema.extend({
 })
 export type FormDetail = z.infer<typeof formDetailSchema>
 
-export const createFormSchema = z.object({ title: title.optional() })
+export const createFormSchema = z.object({
+  title: title.optional(),
+  /** Start from a template (see templates.ts) instead of a blank form. */
+  templateId: z.string().max(60).optional(),
+})
 export type CreateFormInput = z.infer<typeof createFormSchema>
 
 /**

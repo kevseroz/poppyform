@@ -23,6 +23,7 @@ describe('main flow', () => {
 
     // Build: two questions
     cy.findByRole('button', { name: 'Create a form' }).click()
+    cy.findByRole('button', { name: /Blank form/ }).click()
     cy.location('pathname').should('match', /^\/forms\/[0-9a-f-]{36}$/)
     cy.location('pathname').as('builder')
     cy.findByRole('button', { name: /Short text/ }).click()

@@ -3,7 +3,9 @@ import { createStore } from 'zustand/vanilla'
 import {
   emptyDraftContent,
   MAX_QUESTIONS,
+  withLocale,
   type DraftContent,
+  type Locale,
   type Question,
   type QuestionType,
   type Rule,
@@ -60,6 +62,8 @@ type BuilderState = {
   ) => void
   updateTheme: (patch: ThemePatch, group?: string) => void
   setTheme: (theme: Theme) => void
+  /** The form's language; untouched starter text ("Start") follows it. */
+  setFormLocale: (locale: Locale) => void
 }
 
 function stillExists(draft: DraftContent, selected: Selection): Selection {
@@ -147,7 +151,7 @@ export const builderStore = createStore<BuilderState>()((set, get) => {
     addQuestion: (type) => {
       const { draft, selected } = get()
       if (draft.questions.length >= MAX_QUESTIONS) return
-      const question = newQuestion(type)
+      const question = newQuestion(type, undefined, draft.locale)
       // New questions go under the selected one, or at the end.
       const at = draft.questions.findIndex((q) => q.id === selected)
       const index = at === -1 ? draft.questions.length : at + 1
@@ -164,7 +168,8 @@ export const builderStore = createStore<BuilderState>()((set, get) => {
         group ? `${id}:${group}` : undefined,
       ),
 
-    changeType: (id, type) => change(mapQuestion(id, (q) => newQuestion(type, q))),
+    changeType: (id, type) =>
+      change(mapQuestion(id, (q) => newQuestion(type, q, get().draft.locale))),
 
     duplicateQuestion: (id) => {
       const { draft } = get()
@@ -263,6 +268,8 @@ export const builderStore = createStore<BuilderState>()((set, get) => {
       ),
 
     setTheme: (theme) => change((d) => ({ ...d, theme: structuredClone(theme) })),
+
+    setFormLocale: (locale) => change((d) => withLocale(d, locale)),
   }
 })
 

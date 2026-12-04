@@ -285,7 +285,6 @@ export const tr: Catalog = {
     },
     formTitle: 'Form başlığı',
     untitledForm: 'Adsız form',
-    defaultOption: 'Seçenek {{n}}',
     list: {
       heading: 'Sorular',
       move: '{{n}}. soruyu taşı',
@@ -454,6 +453,9 @@ export const tr: Catalog = {
     },
   },
   design: {
+    language: 'Form dili',
+    languageHint:
+      'Formu dolduranların gördüğü butonların, ipuçlarının ve mesajların dili. Soruların yazdığın gibi kalır.',
     themes: 'Temalar',
     custom: 'Özel',
     colors: 'Renkler',

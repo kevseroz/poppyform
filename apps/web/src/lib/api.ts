@@ -1,5 +1,5 @@
 import { t } from 'i18next'
-import { apiErrorSchema, type ApiErrorBody } from '@poppyform/shared'
+import { apiErrorSchema, type ApiErrorBody, type Locale } from '@poppyform/shared'
 import { currentLocale } from '@/i18n'
 
 const baseUrl = import.meta.env.VITE_API_URL ?? '/api'
@@ -19,11 +19,13 @@ type Options = {
   body?: unknown
   /** Let the request finish even if the page is closing (last autosave on tab close). */
   keepalive?: boolean
+  /** The language to answer in, when it isn't the app's (a form in its own language). */
+  locale?: Locale
 }
 
 export async function api(
   path: string,
-  { method = 'GET', body, keepalive }: Options = {},
+  { method = 'GET', body, keepalive, locale = currentLocale() }: Options = {},
 ): Promise<unknown> {
   let res: Response
   try {
@@ -33,7 +35,7 @@ export async function api(
       keepalive,
       // The API answers errors (and chart labels like "Other") in this language.
       headers: {
-        'accept-language': currentLocale(),
+        'accept-language': locale,
         ...(body !== undefined && { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),

@@ -26,7 +26,8 @@ import {
   WelcomeView,
   type AnswerChange,
 } from '@/features/form-view/QuestionView'
-import { useMsg } from '@/i18n'
+import { loadLocale, useMsg } from '@/i18n'
+import { FormLanguage } from '@/i18n/FormLanguage'
 import { api, ApiError } from '@/lib/api'
 import { Loader } from '@/components/ui/Loader'
 
@@ -80,7 +81,12 @@ export function FillPage() {
   const { slug = '' } = useParams()
   const form = useQuery({
     queryKey: ['public-form', slug],
-    queryFn: async () => publicFormSchema.parse(await api(`/public/forms/${slug}`)),
+    queryFn: async () => {
+      const data = publicFormSchema.parse(await api(`/public/forms/${slug}`))
+      // Fetch the form's language before showing it, so its buttons don't flash in another.
+      await loadLocale(data.content.locale)
+      return data
+    },
     retry: false,
     refetchOnWindowFocus: false,
   })
@@ -165,6 +171,15 @@ function isTyping(el: EventTarget | null) {
  * the server or kept in the tab, and it fills its container instead of the whole window.
  */
 export function Fill({ form, preview = false }: { form: PublicForm; preview?: boolean }) {
+  // The form's language, not the visitor's app setting: the owner chose it.
+  return (
+    <FormLanguage locale={form.content.locale}>
+      <FillScreens form={form} preview={preview} />
+    </FormLanguage>
+  )
+}
+
+function FillScreens({ form, preview }: { form: PublicForm; preview: boolean }) {
   const { t } = useTranslation()
   const tm = useMsg()
   const { questions, screens } = form.content
@@ -220,6 +235,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
     if (preview) return Promise.resolve('preview')
     if (responseId.current) return Promise.resolve(responseId.current)
     starting.current ??= api(`/public/forms/${form.slug}/responses`, {
+      locale: form.content.locale,
       method: 'POST',
       body: { versionId: form.versionId },
     })
@@ -234,7 +250,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
         return null
       })
     return starting.current
-  }, [form.slug, form.versionId, preview, t])
+  }, [form.slug, form.versionId, form.content.locale, preview, t])
 
   const go = useCallback((next: Step, dir: 1 | -1) => {
     window.clearTimeout(advanceTimer.current)
@@ -265,6 +281,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
         return
       }
       await api(`/public/forms/${form.slug}/responses/${id}/complete`, {
+        locale: form.content.locale,
         method: 'POST',
         body: {
           // Only questions on this person's path; answers left from a branch they backed out of go.
@@ -416,6 +433,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
 
   return (
     <FormTheme
+      lang={form.content.locale}
       theme={form.content.theme}
       className={preview ? 'flex h-full flex-col overflow-y-auto' : 'flex min-h-dvh flex-col'}
     >

@@ -1,14 +1,16 @@
 import {
+  DEFAULT_LOCALE,
   END,
+  optionLabel,
   operatorsFor,
   type Option,
   type Question,
   type QuestionOf,
   type QuestionType,
   type Rule,
+  type Locale,
   type ValueKind,
 } from '@poppyform/shared'
-import { t } from 'i18next'
 
 const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
 
@@ -19,12 +21,17 @@ function randomId(prefix: 'q' | 'o') {
 
 export const newOption = (label = ''): Option => ({ id: randomId('o'), label })
 
-const defaultOptions = () => [
-  newOption(t('builder.defaultOption', { n: 1 })),
-  newOption(t('builder.defaultOption', { n: 2 })),
+/** "Option 1", "Option 2" in the form's language: they are the form's own text. */
+const defaultOptions = (locale: Locale) => [
+  newOption(optionLabel(locale, 1)),
+  newOption(optionLabel(locale, 2)),
 ]
 
-export function newQuestion(type: QuestionType, from?: Question): Question {
+export function newQuestion(
+  type: QuestionType,
+  from?: Question,
+  locale: Locale = DEFAULT_LOCALE,
+): Question {
   const base = {
     id: from?.id ?? randomId('q'),
     title: from?.title ?? '',
@@ -32,7 +39,7 @@ export function newQuestion(type: QuestionType, from?: Question): Question {
     required: from?.required ?? false,
   }
   // Keep the choices when switching between choice types.
-  const keptOptions = from && 'options' in from ? from.options : defaultOptions()
+  const keptOptions = from && 'options' in from ? from.options : defaultOptions(locale)
   const keptPlaceholder = from && 'placeholder' in from ? from.placeholder : ''
 
   switch (type) {

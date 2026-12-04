@@ -8,16 +8,19 @@ export function FormTheme({
   theme,
   children,
   className,
+  lang,
 }: {
   theme?: Theme
   children: ReactNode
   className?: string
+  /** The form's language, when it isn't the page's: screen readers and hyphenation use it. */
+  lang?: string
 }) {
   const t = useMemo(() => theme ?? defaultTheme(), [theme])
   const style = useMemo(() => themeStyle(t), [t])
   useEffect(() => loadThemeFont(t.font), [t.font])
   return (
-    <div style={style} className={cn('text-(--f-text)', className)}>
+    <div style={style} lang={lang} className={cn('text-(--f-text)', className)}>
       {children}
     </div>
   )

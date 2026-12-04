@@ -38,16 +38,24 @@ i18n.on('languageChanged', (lng) => {
   document.documentElement.lang = lng
 })
 
+export const isLoaded = (locale: Locale) =>
+  locale === 'en' || i18n.hasResourceBundle(locale, 'translation')
+
+/** Download a language's text if it isn't here yet. False if it couldn't be loaded. */
+export async function loadLocale(locale: Locale) {
+  if (locale === 'en' || isLoaded(locale)) return true
+  try {
+    i18n.addResourceBundle(locale, 'translation', await loaders[locale]())
+    return true
+  } catch {
+    // Offline or a stale deploy: stay in the current language rather than show keys.
+    return false
+  }
+}
+
 /** Switch language. Resolves once the language's text is loaded and shown. */
 export async function setLocale(locale: Locale, { remember = true } = {}) {
-  if (locale !== 'en' && !i18n.hasResourceBundle(locale, 'translation')) {
-    try {
-      i18n.addResourceBundle(locale, 'translation', await loaders[locale]())
-    } catch {
-      // Offline or a stale deploy: stay in the current language rather than show keys.
-      return
-    }
-  }
+  if (!(await loadLocale(locale))) return
   await changeLanguage(locale)
   if (!remember) return
   try {

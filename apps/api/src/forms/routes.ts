@@ -12,12 +12,14 @@ import {
   updateFormSchema,
   type FormDetail,
   type FormSummary,
+  translate,
   type Msg,
 } from '@poppyform/shared'
 import { currentUserId, requireAuth } from '../auth/requireAuth'
 import { prisma } from '../db'
 import { Prisma } from '../generated/prisma/client'
 import { HttpError, parseBody } from '../http'
+import { localeOf } from '../locale'
 import { resultsRouter } from './results'
 import { newSlug } from './slug'
 
@@ -104,16 +106,21 @@ formsRouter.get('/', async (req, res) => {
 
 formsRouter.post('/', async (req, res) => {
   const input = parseBody(createFormSchema, req.body)
+  // The app sends the language it's showing; the form (and its template) start in it.
+  const locale = input.locale ?? localeOf(req)
   // A template id picks content from the shared list; the client never sends the content.
-  const template = input.templateId === undefined ? undefined : findTemplate(input.templateId)
+  const template =
+    input.templateId === undefined ? undefined : findTemplate(input.templateId, locale)
   if (input.templateId !== undefined && !template) {
     throw new HttpError(400, 'errors.unknownTemplate', {
       templateId: ['errors.unknownTemplateField'],
     })
   }
   const form = await createWithSlug({
-    title: input.title ?? template?.title,
-    ...(template && { draftContent: structuredClone(template.content) as Prisma.InputJsonValue }),
+    title: input.title ?? template?.title ?? translate(locale, 'forms.untitled'),
+    draftContent: structuredClone(
+      template?.content ?? emptyDraftContent(locale),
+    ) as Prisma.InputJsonValue,
     ownerId: currentUserId(req),
   })
   res.status(201).location(`/forms/${form.id}`).json(toSummary(form))
@@ -194,7 +201,10 @@ formsRouter.post('/:id/duplicate', async (req, res) => {
 
   // The copy is always a fresh draft with its own link, even if the original is published.
   const form = await createWithSlug({
-    title: `Copy of ${source.title}`.slice(0, FORM_TITLE_MAX),
+    title: translate(localeOf(req), {
+      key: 'forms.copyOf',
+      values: { title: source.title },
+    }).slice(0, FORM_TITLE_MAX),
     draftContent: source.draftContent as Prisma.InputJsonValue,
     ownerId,
   })

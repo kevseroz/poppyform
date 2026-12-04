@@ -5,6 +5,7 @@ import { EyeIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
 import { FormTheme } from '@/features/form-view/FormTheme'
 import { PreviewQuestion, ThankYouView, WelcomeView } from '@/features/form-view/QuestionView'
+import { FormLanguage } from '@/i18n/FormLanguage'
 import { cn } from '@/lib/cn'
 import { newOption } from './factory'
 import { useBuilder } from './store'
@@ -113,68 +114,72 @@ export function Preview({
           )}
         </div>
       </div>
-      <FormTheme
-        theme={draft.theme}
-        className={cn(
-          'mx-auto flex min-h-[28rem] w-full flex-1 flex-col overflow-hidden rounded-3xl shadow-card',
-          device === 'phone' && 'max-w-[24rem]',
-        )}
-      >
-        <div className="h-1 bg-(--f-line)">
-          <div
-            className="h-full bg-(--f-accent) transition-[width] duration-300 ease-out"
-            style={{ width: `${progress * 100}%` }}
-          />
-        </div>
-        <div
+      {/* The form in its own language, like people will see it. */}
+      <FormLanguage locale={draft.locale}>
+        <FormTheme
+          lang={draft.locale}
+          theme={draft.theme}
           className={cn(
-            'flex flex-1 flex-col justify-center overflow-y-auto',
-            device === 'phone' ? 'px-6 py-10' : 'px-8 py-12 sm:px-14',
-            selected === 'thankYou' && 'items-center',
+            'mx-auto flex min-h-[28rem] w-full flex-1 flex-col overflow-hidden rounded-3xl shadow-card',
+            device === 'phone' && 'max-w-[24rem]',
           )}
         >
-          {selected === 'welcome' ? (
-            draft.screens.welcome.enabled ? (
-              <WelcomeView
-                screen={draft.screens.welcome}
+          <div className="h-1 bg-(--f-line)">
+            <div
+              className="h-full bg-(--f-accent) transition-[width] duration-300 ease-out"
+              style={{ width: `${progress * 100}%` }}
+            />
+          </div>
+          <div
+            className={cn(
+              'flex flex-1 flex-col justify-center overflow-y-auto',
+              device === 'phone' ? 'px-6 py-10' : 'px-8 py-12 sm:px-14',
+              selected === 'thankYou' && 'items-center',
+            )}
+          >
+            {selected === 'welcome' ? (
+              draft.screens.welcome.enabled ? (
+                <WelcomeView
+                  screen={draft.screens.welcome}
+                  onEdit={
+                    design
+                      ? undefined
+                      : (field, value) => updateScreen('welcome', { [field]: value }, field)
+                  }
+                />
+              ) : (
+                <p className="text-center text-(--f-muted)">{t('builder.preview.welcomeOff')}</p>
+              )
+            ) : selected === 'thankYou' ? (
+              <ThankYouView
+                screen={draft.screens.thankYou}
                 onEdit={
                   design
                     ? undefined
-                    : (field, value) => updateScreen('welcome', { [field]: value }, field)
+                    : (field, value) => updateScreen('thankYou', { [field]: value }, field)
+                }
+              />
+            ) : question ? (
+              <PreviewQuestion
+                question={question}
+                number={Math.max(1, index + 1)}
+                // The Design tab only shows the look; editing happens on the Questions tab.
+                onEdit={
+                  design ? undefined : (patch, group) => updateQuestion(question.id, patch, group)
+                }
+                onAddOption={
+                  design || !('options' in question)
+                    ? undefined
+                    : () =>
+                        updateQuestion(question.id, { options: [...question.options, newOption()] })
                 }
               />
             ) : (
-              <p className="text-center text-(--f-muted)">{t('builder.preview.welcomeOff')}</p>
-            )
-          ) : selected === 'thankYou' ? (
-            <ThankYouView
-              screen={draft.screens.thankYou}
-              onEdit={
-                design
-                  ? undefined
-                  : (field, value) => updateScreen('thankYou', { [field]: value }, field)
-              }
-            />
-          ) : question ? (
-            <PreviewQuestion
-              question={question}
-              number={Math.max(1, index + 1)}
-              // The Design tab only shows the look; editing happens on the Questions tab.
-              onEdit={
-                design ? undefined : (patch, group) => updateQuestion(question.id, patch, group)
-              }
-              onAddOption={
-                design || !('options' in question)
-                  ? undefined
-                  : () =>
-                      updateQuestion(question.id, { options: [...question.options, newOption()] })
-              }
-            />
-          ) : (
-            <p className="text-center text-(--f-muted)">{t('builder.preview.selectQuestion')}</p>
-          )}
-        </div>
-      </FormTheme>
+              <p className="text-center text-(--f-muted)">{t('builder.preview.selectQuestion')}</p>
+            )}
+          </div>
+        </FormTheme>
+      </FormLanguage>
     </div>
   )
 }

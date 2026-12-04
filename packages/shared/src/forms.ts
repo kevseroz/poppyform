@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { draftContentSchema } from './content'
+import { LOCALES } from './locales'
 import type { MsgKey } from './messages'
 import { themeSchema } from './theme'
 
@@ -46,6 +47,8 @@ export const createFormSchema = z.object({
   title: title.optional(),
   /** Start from a template (see templates.ts) instead of a blank form. */
   templateId: z.string().max(60).optional(),
+  /** The new form's language (and its template's). Defaults to the request's language. */
+  locale: z.enum(LOCALES).optional(),
 })
 export type CreateFormInput = z.infer<typeof createFormSchema>
 

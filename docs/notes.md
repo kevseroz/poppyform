@@ -476,7 +476,23 @@ What each stage built, why it was built that way, and what else could have been 
 - **A real local market:** a Turkish user should be able to use the product without English. It is also the foundation for Arabic (right-to-left) next.
 - **Keys instead of sentences** keep the shared rules in one place: the check that runs in the browser and on the server is the same, and so is its message, in any language.
 
-**Not yet (next steps)**
+**Not yet:** the demo forms and the Privacy and Terms pages are still English.
 
-- The fill page follows the visitor's language for now; next, each form gets its own language, so a Turkish form shows Turkish buttons to everyone.
-- Templates, the demo forms and the Privacy and Terms pages are still English.
+### Each form has its own language, and templates in every language
+
+**What changed**
+
+- **Form language** (Design tab): the language of the buttons, hints and error messages people see while filling in the form. A Turkish form shows "Tamam", "Gönder" and "Bu soru cevap bekliyor." to everyone, whatever language their browser or the app is in.
+- **New forms start in the app's language**, including the starter text ("Başla", "Cevapların için teşekkürler!", "Seçenek 1"). Switching the form's language changes starter text nobody edited and leaves the owner's own text alone.
+- **Templates in every language:** all 10 templates are written in English and Turkish. Picking one in Turkish creates a Turkish form: questions, options, welcome and thank-you screens.
+
+**How**
+
+- **`locale` lives in the draft** next to questions and theme, so it autosaves, undoes and goes live on publish. Old drafts read as English through the schema default, so no data migration.
+- **The fill page and the builder's previews** wrap the form in `FormLanguage`, a copy of the i18n instance set to the form's language. It shares the loaded text, so nothing downloads twice, and the rest of the app keeps its own language. The fill page loads the form's language before showing it, so there is no flash of another language. Requests from the fill page ask the API to answer in the form's language.
+- **Templates are written side by side:** `tx('Can you make it?', 'Gelebiliyor musun?')`. A template can't exist in one language and be missing in another, and ids are the same in every language. A unit test checks every template in every language against the schema, the publish checks and the logic warnings.
+- **The API creates the form:** the client sends `templateId` and `locale`, and the server copies the template in that language.
+
+**Why**
+
+- **The owner chose the form's language, not the visitor.** A Turkish café's survey should look Turkish to the one tourist with an English phone, just like its questions do.

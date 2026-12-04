@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DEFAULT_LOCALE, LOCALES, type Locale } from './locales'
 import type { MsgKey } from './messages'
 import { defaultTheme, themeSchema } from './theme'
 
@@ -172,9 +173,50 @@ export const screensSchema = z.object({
 })
 export type Screens = z.infer<typeof screensSchema>
 
-export const defaultScreens: Screens = {
-  welcome: { enabled: false, title: '', description: '', buttonLabel: 'Start' },
-  thankYou: { title: 'Thanks for your answers!', description: '' },
+/**
+ * Text a new form starts with, in the form's language. Kept here (not in messages.ts) because
+ * it becomes the form's own content, which the owner can change like anything else.
+ */
+const STARTER_TEXT: Record<Locale, { start: string; thanks: string; option: string }> = {
+  en: { start: 'Start', thanks: 'Thanks for your answers!', option: 'Option' },
+  tr: { start: 'Başla', thanks: 'Cevapların için teşekkürler!', option: 'Seçenek' },
+}
+
+export const screensFor = (locale: Locale): Screens => ({
+  welcome: { enabled: false, title: '', description: '', buttonLabel: STARTER_TEXT[locale].start },
+  thankYou: { title: STARTER_TEXT[locale].thanks, description: '' },
+})
+
+export const defaultScreens: Screens = screensFor(DEFAULT_LOCALE)
+
+/** "Option 1", "Seçenek 1": the label a new choice option starts with. */
+export const optionLabel = (locale: Locale, n: number) => `${STARTER_TEXT[locale].option} ${n}`
+
+/**
+ * A copy in another language. Starter text nobody changed ("Start", "Thanks for your
+ * answers!") follows the new language; anything the owner wrote stays as it is.
+ */
+export function withLocale(content: DraftContent, to: Locale): DraftContent {
+  const from = screensFor(content.locale)
+  const next = screensFor(to)
+  const { welcome, thankYou } = content.screens
+  return {
+    ...content,
+    locale: to,
+    screens: {
+      welcome: {
+        ...welcome,
+        buttonLabel:
+          welcome.buttonLabel === from.welcome.buttonLabel
+            ? next.welcome.buttonLabel
+            : welcome.buttonLabel,
+      },
+      thankYou: {
+        ...thankYou,
+        title: thankYou.title === from.thankYou.title ? next.thankYou.title : thankYou.title,
+      },
+    },
+  }
 }
 
 export const draftContentSchema = z
@@ -185,6 +227,8 @@ export const draftContentSchema = z
     screens: screensSchema.default(defaultScreens),
     /** Colours, font, corners and background. Forms saved before themes existed get Bloom. */
     theme: themeSchema.default(defaultTheme),
+    /** The language people filling it in see: buttons, hints, error messages. */
+    locale: z.enum(LOCALES).default(DEFAULT_LOCALE),
   })
   .superRefine((c, ctx) => {
     const seen = new Set<string>()
@@ -201,11 +245,12 @@ export const draftContentSchema = z
   })
 export type DraftContent = z.infer<typeof draftContentSchema>
 
-export const emptyDraftContent = (): DraftContent => ({
+export const emptyDraftContent = (locale: Locale = DEFAULT_LOCALE): DraftContent => ({
   questions: [],
   rules: [],
-  screens: structuredClone(defaultScreens),
+  screens: screensFor(locale),
   theme: defaultTheme(),
+  locale,
 })
 
 export const QUESTION_TYPES: { type: QuestionType; label: string; hint: string }[] = [

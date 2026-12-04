@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { FORM_TEMPLATES, templatesFor } from '@poppyform/shared'
+import { formTemplates, isLocale, templatesFor } from '@poppyform/shared'
 import { cardClass, TemplateCard, useTemplateFonts } from '@/features/templates/TemplateCard'
 
 const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
@@ -11,9 +11,10 @@ const delay = (ms: number) => ({ '--delay': `${ms}ms` }) as CSSProperties
  * logged in, after sign-up otherwise (the sign-up page returns to the same link).
  */
 export function TemplatesShowcase({ loggedIn }: { loggedIn: boolean }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const locale = isLocale(i18n.language) ? i18n.language : 'en'
   const [today] = useState(() => new Date())
-  const { season, rest } = templatesFor(today)
+  const { season, rest } = templatesFor(today, locale)
   const shown = [...season, ...rest].slice(0, 6)
   useTemplateFonts()
 
@@ -29,7 +30,7 @@ export function TemplatesShowcase({ loggedIn }: { loggedIn: boolean }) {
           {t('home.templates.title')}
         </h2>
         <p className="max-w-xl text-pretty text-text-muted">
-          {t('home.templates.body', { count: FORM_TEMPLATES.length })}
+          {t('home.templates.body', { count: formTemplates(locale).length })}
           {season.length > 0 && ` ${t('home.templates.seasonFirst')}`}
         </p>
       </div>

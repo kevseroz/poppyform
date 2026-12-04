@@ -31,3 +31,19 @@ describe('messages', () => {
     expect(translate('tr', 'Invalid input')).toBe('Invalid input')
   })
 })
+
+describe('form language', () => {
+  it('moves starter text to the new language and keeps what the owner wrote', async () => {
+    const { emptyDraftContent, withLocale } = await import('./content')
+    const draft = emptyDraftContent('en')
+    draft.screens.welcome.title = 'Hello'
+    const tr = withLocale(draft, 'tr')
+    expect(tr.locale).toBe('tr')
+    expect(tr.screens.thankYou.title).toBe('Cevapların için teşekkürler!')
+    expect(tr.screens.welcome.buttonLabel).toBe('Başla')
+    expect(tr.screens.welcome.title).toBe('Hello')
+
+    draft.screens.thankYou.title = 'Cheers'
+    expect(withLocale(draft, 'tr').screens.thankYou.title).toBe('Cheers')
+  })
+})

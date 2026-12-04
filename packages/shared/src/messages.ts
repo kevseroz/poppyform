@@ -105,6 +105,11 @@ const en = {
     no: 'No',
     deletedOption: '(deleted option)',
   },
+  /** Names the API gives new forms. */
+  forms: {
+    untitled: 'Untitled form',
+    copyOf: 'Copy of {{title}}',
+  },
   csv: {
     submittedAt: 'Submitted at (UTC)',
     version: 'Version',
@@ -212,6 +217,10 @@ const tr: Messages = {
     yes: 'Evet',
     no: 'Hayır',
     deletedOption: '(silinmiş seçenek)',
+  },
+  forms: {
+    untitled: 'Adsız form',
+    copyOf: '{{title}} (kopya)',
   },
   csv: {
     submittedAt: 'Gönderilme zamanı (UTC)',

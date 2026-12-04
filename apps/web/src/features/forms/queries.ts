@@ -6,6 +6,7 @@ import {
   type FormDetail,
   type UpdateFormInput,
 } from '@poppyform/shared'
+import { currentLocale } from '@/i18n'
 import { api } from '@/lib/api'
 
 export const formKeys = {
@@ -52,7 +53,10 @@ function useFormMutation<TVars, TData>(fn: (vars: TVars) => Promise<TData>) {
 
 export function useCreateForm() {
   return useFormMutation(async (input: CreateFormInput = {}) =>
-    formSummarySchema.parse(await api('/forms', { method: 'POST', body: input })),
+    formSummarySchema.parse(
+      // New forms (and templates) start in the language the app is showing.
+      await api('/forms', { method: 'POST', body: { locale: currentLocale(), ...input } }),
+    ),
   )
 }
 

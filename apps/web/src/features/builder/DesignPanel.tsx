@@ -3,10 +3,13 @@ import {
   BACKGROUND_OPTIONS,
   FONT_OPTIONS,
   FONTS,
+  LOCALE_NAMES,
+  LOCALES,
   matchingPreset,
   RADIUS_OPTIONS,
   THEME_PRESETS,
   themeProblems,
+  type Locale,
   type Theme,
 } from '@poppyform/shared'
 import { useTranslation } from 'react-i18next'
@@ -138,6 +141,8 @@ export function DesignPanel() {
   const theme = useBuilder((s) => s.draft.theme)
   const updateTheme = useBuilder((s) => s.updateTheme)
   const setTheme = useBuilder((s) => s.setTheme)
+  const formLocale = useBuilder((s) => s.draft.locale)
+  const setFormLocale = useBuilder((s) => s.setFormLocale)
   const preset = matchingPreset(theme)
   const problems = useMemo(() => themeProblems(theme), [theme])
 
@@ -146,6 +151,16 @@ export function DesignPanel() {
 
   return (
     <div className="flex flex-col gap-7 p-5">
+      <section className="flex flex-col gap-2">
+        <Select
+          label={t('design.language')}
+          value={formLocale}
+          onChange={(value) => setFormLocale(value as Locale)}
+          options={LOCALES.map((l) => ({ value: l, label: LOCALE_NAMES[l] }))}
+        />
+        <p className="text-sm text-pretty text-text-muted">{t('design.languageHint')}</p>
+      </section>
+
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
           <h2 className={sectionTitle}>{t('design.themes')}</h2>

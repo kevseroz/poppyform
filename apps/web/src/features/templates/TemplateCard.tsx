@@ -1,6 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FORM_TEMPLATES, type FormTemplate } from '@poppyform/shared'
+import { formTemplates, type FormTemplate } from '@poppyform/shared'
 import { loadThemeFont, themeStyle } from '@/features/form-view/themeStyle'
 
 export const monthName = (day: Date, locale: string) =>
@@ -9,7 +9,7 @@ export const monthName = (day: Date, locale: string) =>
 /** Templates show their first screen in their own font, so fetch the ones not bundled. */
 export function useTemplateFonts() {
   useEffect(() => {
-    for (const t of FORM_TEMPLATES) loadThemeFont(t.content.theme.font)
+    for (const t of formTemplates()) loadThemeFont(t.content.theme.font)
   }, [])
 }
 

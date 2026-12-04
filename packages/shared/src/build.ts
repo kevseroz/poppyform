@@ -1,10 +1,5 @@
-import {
-  defaultScreens,
-  type DraftContent,
-  type Question,
-  type QuestionOf,
-  type Rule,
-} from './content'
+import { screensFor, type DraftContent, type Question, type QuestionOf, type Rule } from './content'
+import { DEFAULT_LOCALE, type Locale } from './locales'
 import { THEME_PRESETS, type Theme } from './theme'
 
 /**
@@ -158,12 +153,14 @@ export const formContent = (
     welcome?: Partial<DraftContent['screens']['welcome']>
     thankYou?: DraftContent['screens']['thankYou']
   } = {},
+  locale: Locale = DEFAULT_LOCALE,
 ): DraftContent => ({
   questions,
   rules,
   screens: {
-    welcome: { ...defaultScreens.welcome, ...screens.welcome },
-    thankYou: { ...(screens.thankYou ?? defaultScreens.thankYou) },
+    welcome: { ...screensFor(locale).welcome, ...screens.welcome },
+    thankYou: { ...(screens.thankYou ?? screensFor(locale).thankYou) },
   },
   theme: presetTheme(themeId),
+  locale,
 })

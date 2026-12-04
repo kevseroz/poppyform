@@ -292,7 +292,6 @@ export const en = {
     },
     formTitle: 'Form title',
     untitledForm: 'Untitled form',
-    defaultOption: 'Option {{n}}',
     list: {
       heading: 'Questions',
       move: 'Move question {{n}}',
@@ -462,6 +461,9 @@ export const en = {
     },
   },
   design: {
+    language: 'Form language',
+    languageHint:
+      'The language of the buttons, hints and messages people see while filling it in. Your questions stay as you write them.',
     themes: 'Themes',
     custom: 'Custom',
     colors: 'Colors',

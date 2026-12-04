@@ -56,6 +56,62 @@ describe('language', () => {
     cy.findByRole('heading', { level: 1, name: 'Formların' })
   })
 
+  it('shows a form in its own language, whatever the visitor’s app language', () => {
+    cy.request('POST', '/api/auth/register', { name: 'Cypress', email, password })
+    // A Turkish template, created while the app is in English.
+    cy.request('POST', '/api/forms', { templateId: 'contact-form', locale: 'tr' }).then((res) => {
+      expect(res.body.title).to.eq('İletişim formu')
+      cy.request('POST', `/api/forms/${res.body.id}/publish`)
+      cy.visit(`/f/${res.body.slug}`, {
+        onBeforeLoad: (w) => w.localStorage.setItem('locale', 'en'),
+      })
+    })
+    cy.get('[lang="tr"]').should('exist')
+    cy.findByRole('heading', { name: /^Adın ne\?/ })
+    cy.findByRole('button', { name: 'Tamam' }).click()
+    cy.findByText('Bu soru cevap bekliyor.').should('be.visible')
+    cy.findByLabelText('Adın ne?').type('Ada{enter}')
+    cy.findByRole('heading', { name: /^E-postan/ })
+  })
+
+  it('changes a form’s language in the Design tab, starter text included', () => {
+    cy.request('POST', '/api/auth/register', { name: 'Cypress', email, password })
+    cy.request('POST', '/api/forms', { locale: 'en' }).then((res) => {
+      expect(res.body.title).to.eq('Untitled form')
+      cy.visit(`/forms/${res.body.id}`, {
+        onBeforeLoad: (w) => w.localStorage.setItem('locale', 'en'),
+      })
+      cy.findByRole('navigation', { name: 'Builder sections' })
+        .findByRole('button', { name: /^Design/ })
+        .click()
+      cy.findByRole('button', { name: 'OK' })
+      cy.findByRole('combobox', { name: 'Form language' }).click()
+      cy.findByRole('option', { name: 'Türkçe' }).click()
+      cy.findByRole('button', { name: 'Tamam' })
+      cy.findByText('Saved')
+      cy.request(`/api/forms/${res.body.id}`)
+        .its('body.draftContent')
+        .should((content) => {
+          expect(content.locale).to.eq('tr')
+          expect(content.screens.thankYou.title).to.eq('Cevapların için teşekkürler!')
+        })
+    })
+  })
+
+  it('creates templates in the app’s language', () => {
+    cy.request('POST', '/api/auth/register', { name: 'Cypress', email, password, locale: 'tr' })
+    cy.visit('/forms', { onBeforeLoad: (w) => w.localStorage.setItem('locale', 'tr') })
+    cy.findByRole('button', { name: 'Form oluştur' }).click()
+    cy.findByRole('dialog', { name: 'Yeni bir form başlat' }).within(() => {
+      cy.findByRole('button', { name: /Yılbaşı partisi LCV/ }).click()
+    })
+    cy.findByLabelText('Form başlığı').should('have.value', 'Yılbaşı partisi LCV')
+    cy.findByRole('navigation', { name: 'Düzenleyici bölümleri' })
+      .findByRole('button', { name: /^Mantık/ })
+      .click()
+    cy.contains('Gelebiliyor musun?')
+  })
+
   it('answers API errors in the language asked for', () => {
     cy.request({
       method: 'POST',

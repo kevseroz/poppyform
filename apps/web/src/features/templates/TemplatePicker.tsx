@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
-import { templatesFor, type FormTemplate } from '@poppyform/shared'
+import { isLocale, templatesFor, type FormTemplate } from '@poppyform/shared'
 import { CloseIcon } from '@/components/icons'
 import { Loader } from '@/components/ui/Loader'
 import { useCreateForm } from '@/features/forms/queries'
@@ -19,7 +19,7 @@ export default function TemplatePicker({ onClose }: { onClose: () => void }) {
   // Which card is being created: a template id, 'blank', or nothing yet.
   const [picked, setPicked] = useState<string | null>(null)
   const [today] = useState(() => new Date())
-  const { season, rest } = templatesFor(today)
+  const { season, rest } = templatesFor(today, isLocale(i18n.language) ? i18n.language : 'en')
   useTemplateFonts()
 
   useEffect(() => {

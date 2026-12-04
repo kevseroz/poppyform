@@ -20,6 +20,7 @@ const STORAGE_KEY = 'locale'
 
 const loaders: Record<Exclude<Locale, 'en'>, () => Promise<Catalog>> = {
   tr: () => import('./tr').then((m) => m.tr),
+  es: () => import('./es').then((m) => m.es),
 }
 
 function savedLocale(): Locale | null {

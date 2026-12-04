@@ -496,3 +496,11 @@ What each stage built, why it was built that way, and what else could have been 
 **Why**
 
 - **The owner chose the form's language, not the visitor.** A Turkish café's survey should look Turkish to the one tourist with an English phone, just like its questions do.
+
+### Spanish
+
+**What changed:** the app, every shared message and all 10 templates in Spanish (informal "tú", like the English). Spanish browsers get it on their first visit.
+
+**How:** one entry in `LOCALES`, a shared message catalog, a web catalog (7.8 kB gzipped, loaded only when picked) and a third text for each template (`tx(en, tr, es)`). The types made this a checklist: until every key and template text had a Spanish version, the build failed.
+
+**Cost to keep in mind:** templates live in the shared package and every language's version is in the main bundle (about 3 kB gzipped per language). If more languages come, templates should load per language too.

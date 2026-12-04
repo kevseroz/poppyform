@@ -180,6 +180,7 @@ export type Screens = z.infer<typeof screensSchema>
 const STARTER_TEXT: Record<Locale, { start: string; thanks: string; option: string }> = {
   en: { start: 'Start', thanks: 'Thanks for your answers!', option: 'Option' },
   tr: { start: 'Başla', thanks: 'Cevapların için teşekkürler!', option: 'Seçenek' },
+  es: { start: 'Empezar', thanks: '¡Gracias por tus respuestas!', option: 'Opción' },
 }
 
 export const screensFor = (locale: Locale): Screens => ({

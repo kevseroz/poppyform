@@ -230,7 +230,117 @@ const tr: Messages = {
   },
 }
 
-export const MESSAGES: Record<Locale, Messages> = { en, tr }
+const es: Messages = {
+  answer: {
+    text: 'Escribe tu respuesta como texto.',
+    tooLong: 'Usa menos de {{max}} caracteres.',
+    number: 'Escribe un número.',
+    wholeNumber: 'Escribe un número entero.',
+    min: 'Escribe {{min}} o más.',
+    max: 'Escribe {{max}} o menos.',
+    date: 'Elige una fecha.',
+    realDate: 'Elige una fecha válida.',
+    required: 'Esta pregunta necesita una respuesta.',
+    email: 'Escribe un correo como nombre@ejemplo.com.',
+    pickOne: 'Elige una opción.',
+    pickOneOf: 'Elige una de las opciones.',
+    pickFrom: 'Elige entre las opciones.',
+    pickOnce: 'Elige cada opción una sola vez.',
+    otherTooLong: 'Usa menos de 500 caracteres en “Otra”.',
+    atLeast: 'Elige al menos {{count}}.',
+    atMost: 'Elige como máximo {{count}}.',
+    score: 'Elige una puntuación del {{min}} al {{max}}.',
+    yesNo: 'Elige sí o no.',
+    unknownQuestion: 'Esta pregunta no está en el formulario.',
+  },
+  publish: {
+    noQuestions: 'Añade al menos una pregunta.',
+    ruleOn: 'Una regla lógica de la pregunta {{n}}: {{problem}}',
+    rule: 'Una regla lógica: {{problem}}',
+    noTitle: 'La pregunta {{n}} necesita un título.',
+    emptyOption: 'La pregunta {{n}} tiene una opción vacía.',
+    sameOption: 'La pregunta {{n}} tiene la misma opción dos veces.',
+  },
+  logic: {
+    questionDeleted: 'Su pregunta se eliminó.',
+    typeChanged: 'El tipo de la pregunta cambió. Vuelve a elegir la condición.',
+    optionDeleted: 'Elige una opción (la que usaba se eliminó).',
+    noValue: 'Rellena el valor.',
+    targetDeleted: 'La pregunta a la que salta se eliminó.',
+    backwards: 'Salta hacia atrás. Elige una pregunta posterior.',
+    skipsNothingEnd:
+      'Esta regla no se salta nada: el formulario termina después de esta pregunta de todos modos.',
+    skipsNothing:
+      'Esta regla no se salta nada: la pregunta {{n}} va justo después de todos modos. ¿Se movieron las preguntas? Elige adónde debe saltar.',
+  },
+  theme: {
+    hex: 'Usa un color como #1a2b3c.',
+    textContrast: 'El texto se lee mal sobre este fondo. Aclara u oscurece uno de los dos.',
+    accentContrast: 'El color de acento se ve mal sobre este fondo.',
+    buttonContrast: 'El texto de los botones se lee mal sobre el color de acento.',
+  },
+  fields: {
+    email: 'Escribe un correo como nombre@ejemplo.com.',
+    nameRequired: 'Dinos tu nombre.',
+    nameTooLong: 'Usa menos de 80 caracteres en tu nombre.',
+    passwordShort: `Usa al menos ${PASSWORD_MIN} caracteres.`,
+    passwordLong: 'Esa contraseña es demasiado larga.',
+    passwordRequired: 'Escribe tu contraseña.',
+    titleRequired: 'Ponle un título al formulario.',
+    titleTooLong: `Usa menos de ${FORM_TITLE_MAX} caracteres en el título.`,
+    invalidId: 'Id no válido.',
+    duplicateId: 'Id duplicado.',
+    maxBelowMin: 'El máximo debe ser al menos el mínimo.',
+    nothingToChange: 'Envía al menos un campo para cambiar.',
+    draftNeedsRevision: 'Envía draftContent y baseRevision juntos.',
+  },
+  errors: {
+    invalidFields: 'Algunos campos no son válidos.',
+    notFound: 'No encontrado',
+    sendJson: 'Envía JSON.',
+    badJson: 'El cuerpo de la petición no es JSON válido.',
+    server: 'Algo salió mal. Inténtalo de nuevo.',
+    emailTaken: 'Ya existe una cuenta con este correo.',
+    emailTakenField: 'Ya existe una cuenta con este correo. Inicia sesión.',
+    wrongLogin: 'El correo o la contraseña no son correctos.',
+    loginRequired: 'Inicia sesión para continuar.',
+    demoNoDelete: 'Las cuentas de demostración se eliminan solas a las 24 horas.',
+    wrongPassword: 'Esa contraseña no es correcta.',
+    tooManyAttempts: 'Demasiados intentos. Espera unos minutos y vuelve a intentarlo.',
+    tooManyDemos: 'Demasiadas cuentas de demostración desde tu red. Inténtalo más tarde.',
+    unknownTemplate: 'Esa plantilla no existe.',
+    unknownTemplateField: 'Plantilla desconocida.',
+    changedElsewhere:
+      'Este formulario se cambió en otro lugar (¿otra pestaña?). Recarga para ver la última versión.',
+    draftUnreadable: 'Este borrador no se puede publicar. Recarga el editor.',
+    fixBeforePublish: 'Corrige esto antes de publicar.',
+    publishing: 'Este formulario ya se está publicando. Inténtalo de nuevo en un momento.',
+    closed: 'Este formulario no acepta respuestas en este momento.',
+    formUpdated:
+      'Este formulario se acaba de actualizar. Recarga la página para ver la nueva versión.',
+    alreadySent: 'Estas respuestas ya se enviaron.',
+    answersInvalid: 'Algunas respuestas necesitan otro vistazo.',
+  },
+  answers: {
+    other: 'Otra',
+    otherText: 'Otra: {{text}}',
+    yes: 'Sí',
+    no: 'No',
+    deletedOption: '(opción eliminada)',
+  },
+  forms: {
+    untitled: 'Formulario sin título',
+    copyOf: 'Copia de {{title}}',
+  },
+  csv: {
+    submittedAt: 'Enviado (UTC)',
+    version: 'Versión',
+    device: 'Dispositivo',
+    removed: '{{title}} (eliminada)',
+  },
+}
+
+export const MESSAGES: Record<Locale, Messages> = { en, tr, es }
 
 /** Every message key, like "answer.required". */
 type Keys<T> = {

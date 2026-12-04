@@ -15,7 +15,7 @@ Forms people enjoy filling in. Build one-question-at-a-time forms and surveys, a
 - **Publishing with versions:** each publish freezes a copy. Edits stay private until you publish again, and every response keeps the version it answered.
 - **Fill page:** one question per screen, keyboard shortcuts, progress along the person's own path, spam honeypot.
 - **Results:** totals, completion rate, median time, a chart per question (NPS included), a searchable response list and CSV export.
-- **Languages:** the app in English and Turkish, picked from a menu or the browser and saved on the account. Each form has its own language for the people filling it in, and every template exists in each language.
+- **Languages:** the app in English, Turkish and Spanish, picked from a menu or the browser and saved on the account. Each form has its own language for the people filling it in, and every template exists in each language.
 - **Privacy:** no analytics or tracking, a Privacy and Terms page, and owners can delete their account with everything in it.
 - **Demo accounts:** "Try the demo" creates a private account with 4 sample forms and ~300 responses. It is deleted after 24 hours by a nightly job.
 

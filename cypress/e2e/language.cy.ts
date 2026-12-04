@@ -112,6 +112,24 @@ describe('language', () => {
     cy.contains('Gelebiliyor musun?')
   })
 
+  it('speaks Spanish too: the app, a template and its fill page', () => {
+    cy.visit('/', { onBeforeLoad: (w) => w.localStorage.setItem('locale', 'en') })
+    cy.get('header').findByRole('button', { name: 'Language: English' }).click()
+    cy.findByRole('menuitemradio', { name: 'Español' }).click()
+    cy.findByRole('heading', { level: 1, name: 'Formularios que la gente disfruta rellenar.' })
+    cy.get('html').should('have.attr', 'lang', 'es')
+
+    cy.request('POST', '/api/auth/register', { name: 'Cypress', email, password, locale: 'es' })
+    cy.request('POST', '/api/forms', { templateId: 'contact-form', locale: 'es' }).then((res) => {
+      expect(res.body.title).to.eq('Formulario de contacto')
+      cy.request('POST', `/api/forms/${res.body.id}/publish`)
+      cy.visit(`/f/${res.body.slug}`)
+    })
+    cy.findByRole('heading', { name: /^¿Cómo te llamas\?/ })
+    cy.findByRole('button', { name: 'Aceptar' }).click()
+    cy.findByText('Esta pregunta necesita una respuesta.').should('be.visible')
+  })
+
   it('answers API errors in the language asked for', () => {
     cy.request({
       method: 'POST',

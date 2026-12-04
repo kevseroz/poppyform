@@ -28,10 +28,10 @@ describe('screenshots', () => {
       const form = (res.body as { id: string; title: string }[]).find((f) => f.title === title)!
       cy.visit(`/forms/${form.id}`)
     })
-    // Tab buttons are named in lower case ("logic"); capitalised by CSS.
+    // Tab buttons start with their name ("Logic", then a count of rules to check, if any).
     if (tab)
       cy.findByRole('navigation', { name: 'Builder sections' })
-        .findByRole('button', { name: tab })
+        .findByRole('button', { name: new RegExp(`^${tab}`, 'i') })
         .click()
   }
 

@@ -8,6 +8,7 @@ import {
   type Rule,
   type ValueKind,
 } from '@poppyform/shared'
+import { t } from 'i18next'
 
 const chars = 'abcdefghijklmnopqrstuvwxyz0123456789'
 
@@ -18,7 +19,10 @@ function randomId(prefix: 'q' | 'o') {
 
 export const newOption = (label = ''): Option => ({ id: randomId('o'), label })
 
-const defaultOptions = () => [newOption('Option 1'), newOption('Option 2')]
+const defaultOptions = () => [
+  newOption(t('builder.defaultOption', { n: 1 })),
+  newOption(t('builder.defaultOption', { n: 2 })),
+]
 
 export function newQuestion(type: QuestionType, from?: Question): Question {
   const base = {

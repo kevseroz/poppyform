@@ -1,28 +1,32 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { THEME_PRESETS, type Question } from '@poppyform/shared'
 import { FormTheme } from '@/features/form-view/FormTheme'
 import { PreviewQuestion } from '@/features/form-view/QuestionView'
 import { cn } from '@/lib/cn'
 
-const question: Question = {
-  id: 'q_hero1',
-  type: 'single_choice',
-  title: 'What should we build next?',
-  description: 'Pick one. This preview is real: click an answer or switch the theme below.',
-  required: true,
-  options: [
-    { id: 'o_hero1a', label: 'Offline mode' },
-    { id: 'o_hero1b', label: 'Calendar sync' },
-    { id: 'o_hero1c', label: 'Team spaces' },
-  ],
-  allowOther: false,
-  shuffle: false,
-}
-
 const presets = THEME_PRESETS
 
 /** The landing page's live form: the same components as the real fill page. */
 export default function HeroPreview() {
+  const { t } = useTranslation()
+  const question = useMemo<Question>(
+    () => ({
+      id: 'q_hero1',
+      type: 'single_choice',
+      title: t('home.hero.question'),
+      description: t('home.hero.description'),
+      required: true,
+      options: [
+        { id: 'o_hero1a', label: t('home.hero.offline') },
+        { id: 'o_hero1b', label: t('home.hero.calendar') },
+        { id: 'o_hero1c', label: t('home.hero.teams') },
+      ],
+      allowOther: false,
+      shuffle: false,
+    }),
+    [t],
+  )
   const [presetId, setPresetId] = useState('bloom')
   const preset = presets.find((p) => p.id === presetId) ?? presets[0]!
 
@@ -42,9 +46,9 @@ export default function HeroPreview() {
       {/* Every theme as a small swatch: compact enough to show them all under the preview. */}
       <fieldset className="flex flex-col gap-2.5">
         <legend className="mb-2.5 flex items-baseline gap-2 text-sm">
-          <span className="text-text-muted">Theme</span>
+          <span className="text-text-muted">{t('home.hero.theme')}</span>
           <span aria-live="polite" className="font-semibold">
-            {preset.name}
+            {t(`themes.${preset.id}`, preset.name)}
           </span>
         </legend>
         <div className="grid grid-cols-6 gap-2 sm:grid-cols-12 sm:gap-1.5">
@@ -52,8 +56,8 @@ export default function HeroPreview() {
             <button
               key={p.id}
               type="button"
-              aria-label={p.name}
-              title={p.name}
+              aria-label={t(`themes.${p.id}`, p.name)}
+              title={t(`themes.${p.id}`, p.name)}
               aria-pressed={p.id === presetId}
               onClick={() => setPresetId(p.id)}
               className={cn(

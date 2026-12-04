@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { contrast, mix } from './color'
+import type { MsgKey } from './messages'
 
 /**
  * How a form looks to the people filling it in. Stored in the draft next to the questions,
@@ -9,7 +10,7 @@ import { contrast, mix } from './color'
  * error colour) is derived from them by deriveColors(), so a form can't end up half-themed.
  */
 
-const hex = z.string().regex(/^#[0-9a-f]{6}$/, 'Use a color like #1a2b3c.')
+const hex = z.string().regex(/^#[0-9a-f]{6}$/, 'theme.hex' satisfies MsgKey)
 
 export const FONTS = ['figtree', 'bricolage', 'fraunces', 'nunito', 'jetbrains'] as const
 export const RADII = ['sharp', 'soft', 'round'] as const
@@ -219,18 +220,18 @@ export function deriveColors({ colors }: Theme): ThemeColors {
 }
 
 /** Readability warnings for the Design tab. They warn, they don't block publishing. */
-export function themeProblems(theme: Theme): string[] {
+export function themeProblems(theme: Theme): MsgKey[] {
   const { background, text, accent } = theme.colors
   const c = deriveColors(theme)
-  const problems: string[] = []
+  const problems: MsgKey[] = []
   if (contrast(text, background) < 4.5) {
-    problems.push('The text is hard to read on this background. Make one lighter or darker.')
+    problems.push('theme.textContrast')
   }
   if (contrast(accent, background) < 3) {
-    problems.push('The accent color is hard to see on this background.')
+    problems.push('theme.accentContrast')
   }
   if (contrast(accent, c.accentText) < 4.5) {
-    problems.push('Button text is hard to read on the accent color.')
+    problems.push('theme.buttonContrast')
   }
   return problems
 }

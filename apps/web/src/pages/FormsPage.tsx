@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { defaultTheme, type FormStatus, type FormSummary } from '@poppyform/shared'
 import { AppHeader } from '@/components/AppHeader'
@@ -24,23 +25,18 @@ const TemplatePicker = lazy(() => import('@/features/templates/TemplatePicker'))
 
 type Filter = 'all' | FormStatus
 
-const filters: { id: Filter; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'published', label: 'Published' },
-  { id: 'draft', label: 'Drafts' },
-  { id: 'archived', label: 'Archived' },
-]
+const filters: Filter[] = ['all', 'published', 'draft', 'archived']
 
-const statusBadge: Record<FormStatus, { label: string; tone: 'success' | 'warning' | 'neutral' }> =
-  {
-    published: { label: 'Published', tone: 'success' },
-    draft: { label: 'Draft', tone: 'warning' },
-    archived: { label: 'Archived', tone: 'neutral' },
-  }
+const statusTone: Record<FormStatus, 'success' | 'warning' | 'neutral'> = {
+  published: 'success',
+  draft: 'warning',
+  archived: 'neutral',
+}
 
 const ring = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
 
 export function FormsPage() {
+  const { t, i18n } = useTranslation()
   const forms = useForms()
   const navigate = useNavigate()
   const create = useCreateForm()
@@ -86,14 +82,16 @@ export function FormsPage() {
   }, [all])
 
   const visible = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase()
+    // In Turkish, "I" lowercases to "ı": search with the app's language rules.
+    const lower = (s: string) => s.toLocaleLowerCase(i18n.language)
+    const q = lower(query.trim())
     return all.filter(
       (f) =>
         // "All" means everything you're working on; archived forms live in their own tab.
         (filter === 'all' ? f.status !== 'archived' : f.status === filter) &&
-        (!q || f.title.toLocaleLowerCase().includes(q)),
+        (!q || lower(f.title).includes(q)),
     )
-  }, [all, query, filter])
+  }, [all, query, filter, i18n.language])
 
   const fail = (err: Error) => setActionError(err.message)
 
@@ -106,21 +104,21 @@ export function FormsPage() {
     const archived = form.status === 'archived'
     return [
       {
-        label: 'Duplicate',
+        label: t('forms.duplicate'),
         onSelect: () => {
           setActionError(null)
           duplicate.mutate(form.id, { onError: fail })
         },
       },
       {
-        label: archived ? 'Restore' : 'Archive',
+        label: archived ? t('forms.restore') : t('forms.archive'),
         onSelect: () => {
           setActionError(null)
           update.mutate({ id: form.id, status: archived ? 'draft' : 'archived' }, { onError: fail })
         },
       },
       {
-        label: 'Delete',
+        label: t('forms.delete'),
         danger: true,
         onSelect: () => {
           remove.reset()
@@ -135,7 +133,7 @@ export function FormsPage() {
   if (fromLink && !actionError) {
     return (
       <div className="grid min-h-dvh place-items-center">
-        <Loader size={36} label="Setting up your form" />
+        <Loader size={36} label={t('forms.settingUp')} />
       </div>
     )
   }
@@ -146,12 +144,14 @@ export function FormsPage() {
       <main className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-4xl font-bold tracking-[-0.02em]">Your forms</h1>
+            <h1 className="font-display text-4xl font-bold tracking-[-0.02em]">
+              {t('forms.title')}
+            </h1>
             <p className="mt-1.5 min-h-6 text-text-muted">
               {forms.isSuccess &&
                 (hasForms
-                  ? `${counts.published} live, ${counts.draft} in progress`
-                  : 'Nothing here yet.')}
+                  ? t('forms.summary', { live: counts.published, draft: counts.draft })
+                  : t('forms.empty'))}
             </p>
           </div>
           {(hasForms || forms.isPending) && (
@@ -159,7 +159,7 @@ export function FormsPage() {
               <span aria-hidden className="text-xl leading-none">
                 +
               </span>
-              New form
+              {t('forms.newForm')}
             </Button>
           )}
         </div>
@@ -175,7 +175,7 @@ export function FormsPage() {
               onClick={() => setActionError(null)}
               className={cn('rounded-full px-2 py-1 underline underline-offset-4', ring)}
             >
-              Dismiss
+              {t('common.dismiss')}
             </button>
           </div>
         )}
@@ -183,28 +183,28 @@ export function FormsPage() {
         {hasForms && (
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <fieldset className="flex flex-wrap gap-2">
-              <legend className="sr-only">Show</legend>
+              <legend className="sr-only">{t('forms.filters.show')}</legend>
               {filters.map((f) => (
                 <button
-                  key={f.id}
+                  key={f}
                   type="button"
-                  aria-pressed={filter === f.id}
-                  onClick={() => setFilter(f.id)}
+                  aria-pressed={filter === f}
+                  onClick={() => setFilter(f)}
                   className={cn(
                     'flex h-9 items-center gap-1.5 rounded-full px-4 font-medium transition-colors duration-150',
                     ring,
-                    filter === f.id
+                    filter === f
                       ? 'bg-text text-bg'
                       : 'bg-surface-muted text-text-muted hover:text-text',
                   )}
                 >
-                  {f.label}
-                  <span className="text-sm tabular-nums opacity-70">{counts[f.id]}</span>
+                  {t(`forms.filters.${f}`)}
+                  <span className="text-sm tabular-nums opacity-70">{counts[f]}</span>
                 </button>
               ))}
             </fieldset>
             <label className="relative flex items-center sm:w-72">
-              <span className="sr-only">Search forms</span>
+              <span className="sr-only">{t('forms.search')}</span>
               <svg
                 width="16"
                 height="16"
@@ -222,7 +222,7 @@ export function FormsPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search your forms"
+                placeholder={t('forms.search')}
                 className="h-11 w-full rounded-full border border-border bg-surface pr-4 pl-10 text-base text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
               />
             </label>
@@ -230,14 +230,17 @@ export function FormsPage() {
         )}
 
         {forms.isPending ? (
-          <ul aria-label="Loading forms" className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul
+            aria-label={t('forms.loadingForms')}
+            className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          >
             {Array.from({ length: 3 }, (_, i) => (
               <li key={i} className="h-52 animate-pulse rounded-3xl bg-surface-muted" />
             ))}
           </ul>
         ) : forms.isError ? (
           <div className="mt-10 rounded-3xl bg-surface-muted px-6 py-14 text-center">
-            <p className="font-display text-xl font-semibold">Your forms didn’t load</p>
+            <p className="font-display text-xl font-semibold">{t('forms.loadFailed')}</p>
             <p className="mt-1.5 text-text-muted">{forms.error.message}</p>
             <Button
               variant="secondary"
@@ -245,34 +248,32 @@ export function FormsPage() {
               onClick={() => forms.refetch()}
               loading={forms.isFetching}
             >
-              Try again
+              {t('common.tryAgain')}
             </Button>
           </div>
         ) : !hasForms ? (
           <div className="mt-10 flex flex-col items-center rounded-3xl border-2 border-dashed border-border bg-surface px-6 py-16 text-center">
             <LogoMark size={36} />
-            <p className="mt-4 font-display text-2xl font-semibold">Plant your first form</p>
-            <p className="mt-2 max-w-sm text-pretty text-text-muted">
-              Start blank or from a template, and share the link when it’s ready.
-            </p>
+            <p className="mt-4 font-display text-2xl font-semibold">{t('forms.firstTitle')}</p>
+            <p className="mt-2 max-w-sm text-pretty text-text-muted">{t('forms.firstBody')}</p>
             <Button className="mt-6" onClick={createForm}>
-              Create a form
+              {t('forms.create')}
             </Button>
           </div>
         ) : visible.length === 0 ? (
           <div className="mt-8 rounded-3xl bg-surface-muted px-6 py-14 text-center">
             <p className="font-display text-xl font-semibold text-balance">
               {query.trim()
-                ? `No forms match “${query.trim()}”`
+                ? t('forms.noMatch', { query: query.trim() })
                 : filter === 'archived'
-                  ? 'No archived forms'
+                  ? t('forms.noArchived')
                   : filter === 'published'
-                    ? 'No published forms yet'
-                    : 'No drafts'}
+                    ? t('forms.noPublished')
+                    : t('forms.noDrafts')}
             </p>
             {query.trim() && (
               <Button variant="secondary" size="sm" className="mt-4" onClick={() => setQuery('')}>
-                Clear search
+                {t('forms.clearSearch')}
               </Button>
             )}
           </div>
@@ -314,7 +315,7 @@ export function FormsPage() {
                         {form.title}
                       </Link>
                       <Menu
-                        label={`Actions for ${form.title}`}
+                        label={t('forms.actionsFor', { title: form.title })}
                         items={menuFor(form)}
                         className="-mt-1 -mr-1 shrink-0"
                       >
@@ -322,19 +323,19 @@ export function FormsPage() {
                       </Menu>
                     </div>
                     <div className="mt-auto flex items-center justify-between gap-3">
-                      <Badge tone={statusBadge[form.status].tone}>
-                        {statusBadge[form.status].label}
+                      <Badge tone={statusTone[form.status]}>
+                        {t(`forms.status.${form.status}`)}
                       </Badge>
                       <span className="text-sm text-text-muted">
-                        Edited {timeAgo(form.updatedAt)}
+                        {t('forms.edited', { when: timeAgo(form.updatedAt) })}
                       </span>
                     </div>
                     <p className="flex items-baseline gap-1.5 border-t border-border pt-3">
                       <span className="font-display text-2xl font-semibold tabular-nums">
-                        {form.responseCount.toLocaleString('en-US')}
+                        {form.responseCount.toLocaleString(i18n.language)}
                       </span>
                       <span className="text-sm text-text-muted">
-                        {form.responseCount === 1 ? 'response' : 'responses'}
+                        {t('forms.responses', { count: form.responseCount })}
                       </span>
                     </p>
                   </div>
@@ -353,8 +354,8 @@ export function FormsPage() {
 
       <ConfirmDialog
         open={toDelete !== null}
-        title={`Delete “${toDelete?.title ?? ''}”?`}
-        confirmLabel="Delete form"
+        title={t('forms.deleteTitle', { title: toDelete?.title ?? '' })}
+        confirmLabel={t('forms.deleteConfirm')}
         pending={remove.isPending}
         error={remove.error?.message}
         onClose={() => setToDelete(null)}
@@ -362,8 +363,7 @@ export function FormsPage() {
           if (toDelete) remove.mutate(toDelete.id, { onSuccess: () => setToDelete(null) })
         }}
       >
-        This deletes the form and all of its responses for good, and its link stops working. If you
-        might need it later, archive it instead.
+        {t('forms.deleteBody')}
       </ConfirmDialog>
     </div>
   )

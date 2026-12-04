@@ -35,7 +35,7 @@ const limiter = () =>
     },
   })
 
-const closed = () => new HttpError(410, 'This form isn’t accepting responses right now.')
+const closed = () => new HttpError(410, 'errors.closed')
 
 /** The form behind a public link, if it is live. Drafts and archived forms are invisible. */
 async function liveForm(slug: string) {
@@ -43,7 +43,7 @@ async function liveForm(slug: string) {
     where: { slug },
     select: { id: true, title: true, slug: true, status: true, publishedVersion: true },
   })
-  if (!form) throw new HttpError(404, 'Not found')
+  if (!form) throw new HttpError(404, 'errors.notFound')
   if (form.status !== 'published' || !form.publishedVersion) throw closed()
   return { ...form, version: form.publishedVersion }
 }
@@ -72,7 +72,7 @@ publicRouter.post('/forms/:slug/responses', limiter(), async (req, res) => {
   const { versionId } = parseBody(startResponseSchema, req.body)
   const form = await liveForm(param(req, 'slug'))
   if (versionId !== form.version.id) {
-    throw new HttpError(409, 'This form was just updated. Reload the page to get the new version.')
+    throw new HttpError(409, 'errors.formUpdated')
   }
   const response = await prisma.response.create({
     data: { formId: form.id, formVersionId: versionId, meta: { device: device(req) } },
@@ -84,7 +84,7 @@ publicRouter.post('/forms/:slug/responses', limiter(), async (req, res) => {
 publicRouter.post('/forms/:slug/responses/:id/complete', limiter(), async (req, res) => {
   const { answers, website } = parseBody(completeResponseSchema, req.body)
   const id = z.uuid().safeParse(param(req, 'id'))
-  if (!id.success) throw new HttpError(404, 'Not found')
+  if (!id.success) throw new HttpError(404, 'errors.notFound')
 
   const response = await prisma.response.findFirst({
     where: { id: id.data, form: { slug: param(req, 'slug') } },
@@ -94,9 +94,9 @@ publicRouter.post('/forms/:slug/responses/:id/complete', limiter(), async (req, 
       formVersion: { select: { content: true } },
     },
   })
-  if (!response) throw new HttpError(404, 'Not found')
+  if (!response) throw new HttpError(404, 'errors.notFound')
   if (response.form.status !== 'published') throw closed()
-  if (response.completedAt) throw new HttpError(409, 'These answers were already sent.')
+  if (response.completedAt) throw new HttpError(409, 'errors.alreadySent')
 
   // Honeypot: a field people can't see. A bot filled it in; tell it "thanks" and keep nothing.
   if (website) {
@@ -108,7 +108,7 @@ publicRouter.post('/forms/:slug/responses/:id/complete', limiter(), async (req, 
   const content = draftContentSchema.parse(response.formVersion.content)
   const problems = validateAnswers(content, answers)
   if (Object.keys(problems).length) {
-    throw new HttpError(400, 'Some answers need another look.', problems)
+    throw new HttpError(400, 'errors.answersInvalid', problems)
   }
 
   // Keep only questions this person was shown: an answer left over from a branch they backed
@@ -129,7 +129,7 @@ publicRouter.post('/forms/:slug/responses/:id/complete', limiter(), async (req, 
       where: { id: id.data, completedAt: null },
       data: { completedAt: new Date() },
     })
-    if (done.count === 0) throw new HttpError(409, 'These answers were already sent.')
+    if (done.count === 0) throw new HttpError(409, 'errors.alreadySent')
     await tx.answer.createMany({ data: rows })
   })
   res.status(200).json({ ok: true })

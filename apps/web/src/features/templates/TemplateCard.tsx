@@ -1,9 +1,10 @@
 import { useEffect, useId, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FORM_TEMPLATES, type FormTemplate } from '@poppyform/shared'
 import { loadThemeFont, themeStyle } from '@/features/form-view/themeStyle'
 
-const MONTHS = new Intl.DateTimeFormat('en-US', { month: 'long' })
-export const monthName = (day: Date) => MONTHS.format(day)
+export const monthName = (day: Date, locale: string) =>
+  new Intl.DateTimeFormat(locale, { month: 'long' }).format(day)
 
 /** Templates show their first screen in their own font, so fetch the ones not bundled. */
 export function useTemplateFonts() {
@@ -55,6 +56,7 @@ export function TemplateCard({
     children: ReactNode
   }) => ReactNode
 }) {
+  const { t } = useTranslation()
   const id = useId()
   const { questions, rules } = template.content
   return render({
@@ -75,10 +77,12 @@ export function TemplateCard({
           </span>
           <span className="mt-auto flex flex-wrap items-center gap-1.5 pt-3 text-xs font-medium text-text-muted">
             <span className="rounded-full bg-surface-muted px-2 py-0.5">
-              {questions.length} questions
+              {t('templates.questions', { count: questions.length })}
             </span>
             {rules.length > 0 && (
-              <span className="rounded-full bg-surface-muted px-2 py-0.5">Logic</span>
+              <span className="rounded-full bg-surface-muted px-2 py-0.5">
+                {t('templates.logic')}
+              </span>
             )}
             {tag && (
               <span className="rounded-full bg-accent/12 px-2 py-0.5 text-accent">{tag}</span>

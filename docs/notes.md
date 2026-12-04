@@ -452,3 +452,31 @@ What each stage built, why it was built that way, and what else could have been 
 
 - **A blank page is the hardest place to start.** A template shows what a good form looks like (welcome screen, logic, a matching theme) and gets people to "published" faster.
 - **Seasonal first, by month:** the right templates show up at the right time without anyone curating them. More seasons can be added by giving a template its months.
+
+### Languages: English and Turkish
+
+**What changed**
+
+- **The whole app speaks Turkish too:** landing page, sign-up, forms list, builder, logic, design, results and the fill page. A language menu (globe icon) sits in the header, on the sign-in pages and in the footer.
+- **First visit:** the browser's language decides (Turkish browsers get Turkish), then the person's choice is remembered on the device. Logged in, it's also saved on the account, so another device opens in the same language.
+- **API errors come back in the reader's language**, e.g. "E-posta ya da şifre yanlış." for a wrong password. The CSV export's headings and the chart labels ("Other", "Yes", "No") follow too.
+- **Numbers, dates and relative times** use the language's rules: `%81` and `1.234` in Turkish, "3 gün önce", Turkish month names in the template picker.
+
+**How**
+
+- **react-i18next** in the web app. English ships with the app; Turkish (7.8 kB gzipped) downloads only when picked. The first render waits for the language, so nobody sees English flash first.
+- **Typed keys:** the English catalog is the source of truth and the Turkish one must have the same shape, so a typo in a key or a missing translation is a compile error, not a bug found later.
+- **Shared messages by key.** The answer checks, logic warnings, publish problems, Zod field errors and API errors live in `packages/shared` and return a key plus values (`{ key: 'answer.min', values: { min: 5 } }`) instead of an English sentence. The browser shows it in the app's language; the API translates it for the `Accept-Language` the app sends. One catalog for both, like the checks themselves.
+- **Account language:** a nullable `User.locale` column (one additive migration) and `PATCH /auth/me`. The account's language is applied once when someone logs in or opens the app, so a background refetch never flips the language mid-session.
+- **Turkish details:** search uses Turkish lowercase rules (`I` → `ı`), and `<html lang="tr">` makes CSS uppercase follow Turkish rules (`bilgi` → `BİLGİ`, not `BILGI`).
+- **Bundle:** the main bundle grew by about 32 kB gzipped (i18next, react-i18next and the English text).
+
+**Why**
+
+- **A real local market:** a Turkish user should be able to use the product without English. It is also the foundation for Arabic (right-to-left) next.
+- **Keys instead of sentences** keep the shared rules in one place: the check that runs in the browser and on the server is the same, and so is its message, in any language.
+
+**Not yet (next steps)**
+
+- The fill page follows the visitor's language for now; next, each form gets its own language, so a Turkish form shows Turkish buttons to everyone.
+- Templates, the demo forms and the Privacy and Terms pages are still English.

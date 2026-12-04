@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { loginSchema } from '@poppyform/shared'
 import { Input } from '@/components/ui/Input'
 import { AuthLayout, authLink } from '@/features/auth/AuthLayout'
 import { apiFieldErrors, zodFieldErrors, type FieldErrors } from '@/features/auth/fieldErrors'
 import { safeNext, useLogin } from '@/features/auth/queries'
+import { useMsg } from '@/i18n'
 
 export function LoginPage() {
+  const { t } = useTranslation()
+  const tm = useMsg()
   const login = useLogin()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -34,41 +38,43 @@ export function LoginPage() {
 
   return (
     <AuthLayout
-      title="Welcome back"
-      subtitle="Log in to see your forms and their answers."
+      title={t('auth.login.title')}
+      subtitle={t('auth.login.subtitle')}
       error={message}
-      submitLabel="Log in"
+      submitLabel={t('auth.login.submit')}
       pending={login.isPending}
       onSubmit={submit}
       footer={
-        <>
-          New to Poppyform?{' '}
-          <Link
-            to={`/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-            className={authLink}
-          >
-            Create an account
-          </Link>
-        </>
+        <Trans
+          i18nKey="auth.login.newHere"
+          components={{
+            link: (
+              <Link
+                to={`/signup${next ? `?next=${encodeURIComponent(next)}` : ''}`}
+                className={authLink}
+              />
+            ),
+          }}
+        />
       }
     >
       <Input
-        label="Email"
+        label={t('auth.email')}
         type="email"
         autoComplete="email"
         inputMode="email"
         spellCheck={false}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        error={errors.email}
+        error={errors.email && tm(errors.email)}
       />
       <Input
-        label="Password"
+        label={t('auth.password')}
         type="password"
         autoComplete="current-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        error={errors.password}
+        error={errors.password && tm(errors.password)}
       />
     </AuthLayout>
   )

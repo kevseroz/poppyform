@@ -6,6 +6,7 @@ import {
   OTHER_BUCKET,
   rangeSchema,
   responsesQuerySchema,
+  translate,
   type DraftContent,
   type FormResultsSummary,
   type Question,
@@ -18,6 +19,7 @@ import { currentUserId } from '../auth/requireAuth'
 import { prisma } from '../db'
 import { Prisma } from '../generated/prisma/client'
 import { HttpError } from '../http'
+import { localeOf } from '../locale'
 
 /**
  * Results for the form owner: a summary made with SQL aggregation, a paged list of
@@ -29,12 +31,12 @@ const param = (req: Request, name: string) => String(req.params[name] ?? '')
 
 async function ownedFormId(req: Request) {
   const id = z.uuid().safeParse(param(req, 'id'))
-  if (!id.success) throw new HttpError(404, 'Not found')
+  if (!id.success) throw new HttpError(404, 'errors.notFound')
   const form = await prisma.form.findFirst({
     where: { id: id.data, ownerId: currentUserId(req) },
     select: { id: true, slug: true, title: true },
   })
-  if (!form) throw new HttpError(404, 'Not found')
+  if (!form) throw new HttpError(404, 'errors.notFound')
   return form
 }
 
@@ -94,6 +96,7 @@ async function catalog(formId: string): Promise<Catalog> {
 // ---------------------------------------------------------------------------------------
 
 resultsRouter.get('/summary', async (req, res) => {
+  const locale = localeOf(req)
   const form = await ownedFormId(req)
   const range = rangeSchema.parse(req.query.range)
   const from = since(range)
@@ -207,7 +210,11 @@ resultsRouter.get('/summary', async (req, res) => {
           count: counts.get(o.id) ?? 0,
         }))
         if ('allowOther' in q && (q.allowOther || counts.has(OTHER_BUCKET))) {
-          choices.push({ id: OTHER_BUCKET, label: 'Other', count: counts.get(OTHER_BUCKET) ?? 0 })
+          choices.push({
+            id: OTHER_BUCKET,
+            label: translate(locale, 'answers.other'),
+            count: counts.get(OTHER_BUCKET) ?? 0,
+          })
         }
         return { ...base, choices, latest: q.type === 'dropdown' ? undefined : written }
       }
@@ -216,8 +223,12 @@ resultsRouter.get('/summary', async (req, res) => {
         return {
           ...base,
           choices: [
-            { id: 'true', label: 'Yes', count: counts.get('true') ?? 0 },
-            { id: 'false', label: 'No', count: counts.get('false') ?? 0 },
+            { id: 'true', label: translate(locale, 'answers.yes'), count: counts.get('true') ?? 0 },
+            {
+              id: 'false',
+              label: translate(locale, 'answers.no'),
+              count: counts.get('false') ?? 0,
+            },
           ],
         }
       }
@@ -300,6 +311,7 @@ const pick = ({
 const likeEscape = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`)
 
 resultsRouter.get('/responses', async (req, res) => {
+  const locale = localeOf(req)
   const form = await ownedFormId(req)
   const { range, page, pageSize, q } = responsesQuerySchema.parse(req.query)
   const from = since(range)
@@ -351,7 +363,11 @@ resultsRouter.get('/responses', async (req, res) => {
         answers: Object.fromEntries(
           r.answers.map((a) => [
             a.questionId,
-            formatAnswer(questionsSeen.get(a.questionId) ?? byId.get(a.questionId), a.value),
+            formatAnswer(
+              questionsSeen.get(a.questionId) ?? byId.get(a.questionId),
+              a.value,
+              locale,
+            ),
           ]),
         ),
       }
@@ -363,9 +379,9 @@ resultsRouter.get('/responses', async (req, res) => {
 resultsRouter.delete('/responses/:rid', async (req, res) => {
   const form = await ownedFormId(req)
   const rid = z.uuid().safeParse(param(req, 'rid'))
-  if (!rid.success) throw new HttpError(404, 'Not found')
+  if (!rid.success) throw new HttpError(404, 'errors.notFound')
   const { count } = await prisma.response.deleteMany({ where: { id: rid.data, formId: form.id } })
-  if (!count) throw new HttpError(404, 'Not found')
+  if (!count) throw new HttpError(404, 'errors.notFound')
   res.status(204).end()
 })
 
@@ -383,6 +399,7 @@ export function csvField(value: string) {
 }
 
 resultsRouter.get('/responses.csv', async (req, res) => {
+  const locale = localeOf(req)
   const form = await ownedFormId(req)
   const range = rangeSchema.parse(req.query.range)
   const from = since(range)
@@ -399,10 +416,14 @@ resultsRouter.get('/responses.csv', async (req, res) => {
   res.write(
     '﻿' +
       line([
-        'Submitted at (UTC)',
-        'Version',
-        'Device',
-        ...columns.map((c) => (c.removed ? `${c.title} (removed)` : c.title)),
+        translate(locale, 'csv.submittedAt'),
+        translate(locale, 'csv.version'),
+        translate(locale, 'csv.device'),
+        ...columns.map((c) =>
+          c.removed
+            ? translate(locale, { key: 'csv.removed', values: { title: c.title } })
+            : c.title,
+        ),
       ]),
   )
 
@@ -427,7 +448,9 @@ resultsRouter.get('/responses.csv', async (req, res) => {
           r.completedAt!.toISOString().replace('T', ' ').slice(0, 19),
           String(version?.number ?? ''),
           (r.meta as { device?: string }).device ?? '',
-          ...columns.map((c) => formatAnswer(seen.get(c.id) ?? byId.get(c.id), answers.get(c.id))),
+          ...columns.map((c) =>
+            formatAnswer(seen.get(c.id) ?? byId.get(c.id), answers.get(c.id), locale),
+          ),
         ]),
       )
     }

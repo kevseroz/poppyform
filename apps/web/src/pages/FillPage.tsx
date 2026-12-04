@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 // LazyMotion + m loads only the DOM animation features (~15 kB instead of the full library).
 import { AnimatePresence, domAnimation, LazyMotion, m, useReducedMotion } from 'motion/react'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import {
   answersOnPath,
@@ -11,6 +12,7 @@ import {
   validateAnswer,
   type AnswerValue,
   type Answers,
+  type Msg,
   type PublicForm,
   type Question,
 } from '@poppyform/shared'
@@ -24,6 +26,7 @@ import {
   WelcomeView,
   type AnswerChange,
 } from '@/features/form-view/QuestionView'
+import { useMsg } from '@/i18n'
 import { api, ApiError } from '@/lib/api'
 import { Loader } from '@/components/ui/Loader'
 
@@ -73,6 +76,7 @@ function optionOrders(questions: Question[]) {
 }
 
 export function FillPage() {
+  const { t } = useTranslation()
   const { slug = '' } = useParams()
   const form = useQuery({
     queryKey: ['public-form', slug],
@@ -88,7 +92,7 @@ export function FillPage() {
   if (form.isPending) {
     return (
       <Shell>
-        <Loader size={36} label="Loading form" className="text-(--f-accent)" />
+        <Loader size={36} label={t('fill.loading')} className="text-(--f-accent)" />
       </Shell>
     )
   }
@@ -99,16 +103,16 @@ export function FillPage() {
         <Message
           title={
             status === 404
-              ? 'This form doesn’t exist'
+              ? t('fill.missing')
               : status === 410
-                ? 'This form is closed'
-                : 'This form didn’t load'
+                ? t('fill.closed')
+                : t('fill.loadFailed')
           }
           body={
             status === 404
-              ? 'Check the link you were sent.'
+              ? t('fill.missingBody')
               : status === 410
-                ? 'It isn’t accepting responses right now.'
+                ? t('fill.closedBody')
                 : form.error.message
           }
         />
@@ -135,15 +139,16 @@ function Message({ title, body }: { title: string; body: string }) {
 }
 
 function MadeWith({ className }: { className?: string }) {
+  const { t } = useTranslation()
   const link =
     'rounded-(--f-radius-sm) px-2.5 py-1.5 text-xs font-medium text-(--f-muted) hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent)'
   return (
     <div className={`flex-wrap items-center gap-1 ${className ?? ''}`}>
       <Link to="/" className={`${link} bg-(--f-text)/6`}>
-        Made with Poppyform
+        {t('fill.madeWith')}
       </Link>
       <Link to="/privacy" className={link}>
-        Privacy
+        {t('fill.privacy')}
       </Link>
     </div>
   )
@@ -160,6 +165,8 @@ function isTyping(el: EventTarget | null) {
  * the server or kept in the tab, and it fills its container instead of the whole window.
  */
 export function Fill({ form, preview = false }: { form: PublicForm; preview?: boolean }) {
+  const { t } = useTranslation()
+  const tm = useMsg()
   const { questions, screens } = form.content
   const total = questions.length
   const reduceMotion = useReducedMotion()
@@ -170,7 +177,8 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
   const [history, setHistory] = useState<Step[]>(saved?.history ?? [])
   const [orders] = useState(() => saved?.orders ?? optionOrders(questions))
   const [direction, setDirection] = useState<1 | -1>(1)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  // A check's message (shown in the reader's language) or the API's text.
+  const [errors, setErrors] = useState<Record<string, Msg | string>>({})
   const [submitting, setSubmitting] = useState(false)
   const [banner, setBanner] = useState<string | null>(null)
 
@@ -222,11 +230,11 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
       .catch((err) => {
         starting.current = null
         if (err instanceof ApiError && err.status === 409) setBanner(err.message)
-        if (err instanceof ApiError && err.status === 410) setBanner('This form was just closed.')
+        if (err instanceof ApiError && err.status === 410) setBanner(t('fill.justClosed'))
         return null
       })
     return starting.current
-  }, [form.slug, form.versionId, preview])
+  }, [form.slug, form.versionId, preview, t])
 
   const go = useCallback((next: Step, dir: 1 | -1) => {
     window.clearTimeout(advanceTimer.current)
@@ -253,7 +261,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
     try {
       const id = await ensureStarted()
       if (!id) {
-        setBanner((b) => b ?? 'Couldn’t send your answers. Check your connection and try again.')
+        setBanner((b) => b ?? t('fill.sendFailed'))
         return
       }
       await api(`/public/forms/${form.slug}/responses/${id}/complete`, {
@@ -275,12 +283,12 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
         if (first !== -1) go(first, -1)
         return
       }
-      setBanner(err instanceof Error ? err.message : 'Something went wrong. Try again.')
+      setBanner(err instanceof Error ? err.message : t('common.serverError'))
     } finally {
       sending.current = false
       setSubmitting(false)
     }
-  }, [ensureStarted, form.content, form.slug, go, questions, total, preview])
+  }, [ensureStarted, form.content, form.slug, go, questions, total, preview, t])
 
   const next = useCallback(() => {
     if (step < 0) return forward(0)
@@ -414,7 +422,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
       {/* The real progress element is for screen readers; the bar below is what people see. */}
       <progress
         className="sr-only"
-        aria-label="Progress"
+        aria-label={t('fill.progress')}
         max={100}
         value={Math.round(progress * 100)}
       />
@@ -436,7 +444,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
             onClick={() => window.location.reload()}
             className="shrink-0 font-semibold underline"
           >
-            Reload
+            {t('common.reload')}
           </button>
         </div>
       )}
@@ -475,10 +483,10 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
                   number={position + 1}
                   value={answers[questions[step]!.id] as AnswerValue | undefined}
                   onChange={setAnswer(questions[step]!)}
-                  error={errors[questions[step]!.id] || null}
+                  error={errors[questions[step]!.id] ? tm(errors[questions[step]!.id]!) : null}
                   order={orders[questions[step]!.id]}
                   onNext={next}
-                  nextLabel={isLast ? 'Submit' : 'OK'}
+                  nextLabel={isLast ? t('fill.submit') : t('fill.ok')}
                   pending={submitting}
                 />
               )}
@@ -493,7 +501,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
           <div className="flex overflow-hidden rounded-(--f-radius-sm) bg-(--f-accent) text-(--f-accent-fg)">
             <button
               type="button"
-              aria-label="Previous question"
+              aria-label={t('fill.previous')}
               disabled={history.length === 0}
               onClick={back}
               className="grid size-10 place-items-center disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"
@@ -502,7 +510,7 @@ export function Fill({ form, preview = false }: { form: PublicForm; preview?: bo
             </button>
             <button
               type="button"
-              aria-label="Next question"
+              aria-label={t('fill.next')}
               onClick={next}
               disabled={submitting}
               className="grid size-10 place-items-center border-l border-(--f-accent-fg)/25 disabled:opacity-40 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-(--f-accent-fg)"

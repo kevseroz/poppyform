@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { useRouteError } from 'react-router'
 import { Button } from '@/components/ui/Button'
 
@@ -6,6 +7,7 @@ import { Button } from '@/components/ui/Button'
  * browser still has the old page, whose code files no longer exist. A reload fixes it.
  */
 export function RouteError() {
+  const { t } = useTranslation()
   const error = useRouteError()
   const stale =
     error instanceof Error &&
@@ -16,18 +18,16 @@ export function RouteError() {
     <main className="grid min-h-dvh place-items-center px-6 text-center">
       <div className="max-w-md">
         <h1 className="font-display text-3xl font-bold text-balance">
-          {stale ? 'Poppyform was just updated' : 'Something broke on this page'}
+          {stale ? t('routeError.updatedTitle') : t('routeError.brokeTitle')}
         </h1>
         <p className="mt-2 text-pretty text-text-muted">
-          {stale
-            ? 'Reload to get the new version. Your saved work is safe.'
-            : 'Reload to try again. Your saved work is safe; if it keeps happening, go back to your forms.'}
+          {stale ? t('routeError.updatedBody') : t('routeError.brokeBody')}
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <Button onClick={() => window.location.reload()}>Reload</Button>
+          <Button onClick={() => window.location.reload()}>{t('common.reload')}</Button>
           {!stale && (
             <Button variant="secondary" onClick={() => window.location.assign('/forms')}>
-              Your forms
+              {t('common.yourForms')}
             </Button>
           )}
         </div>

@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Question } from '@poppyform/shared'
 import { EyeIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
@@ -11,22 +12,6 @@ import { TypePicker } from './TypePicker'
 
 type Device = 'desktop' | 'phone'
 
-/** Shown on the Design tab while a form has no questions, so there is something to style. */
-const sampleQuestion: Question = {
-  id: 'q_sample',
-  type: 'single_choice',
-  title: 'How did you hear about us?',
-  description: 'This is a sample question. Your own questions will look like this.',
-  required: true,
-  options: [
-    { id: 'o_sample1', label: 'From a friend' },
-    { id: 'o_sample2', label: 'Social media' },
-    { id: 'o_sample3', label: 'A search engine' },
-  ],
-  allowOther: false,
-  shuffle: false,
-}
-
 /**
  * One screen of the form, next to the editor. design: used on the Design tab, where it always
  * shows a question to style. onFullScreen opens the clickable, full-screen preview.
@@ -38,7 +23,26 @@ export function Preview({
   design?: boolean
   onFullScreen: () => void
 }) {
+  const { t } = useTranslation()
   const [device, setDevice] = useState<Device>('desktop')
+  /** Shown on the Design tab while a form has no questions, so there is something to style. */
+  const sampleQuestion = useMemo<Question>(
+    () => ({
+      id: 'q_sample',
+      type: 'single_choice',
+      title: t('builder.preview.sampleTitle'),
+      description: t('builder.preview.sampleDescription'),
+      required: true,
+      options: [
+        { id: 'o_sample1', label: t('builder.preview.sampleFriend') },
+        { id: 'o_sample2', label: t('builder.preview.sampleSocial') },
+        { id: 'o_sample3', label: t('builder.preview.sampleSearch') },
+      ],
+      allowOther: false,
+      shuffle: false,
+    }),
+    [t],
+  )
   const draft = useBuilder((s) => s.draft)
   const rawSelected = useBuilder((s) => s.selected)
   const addQuestion = useBuilder((s) => s.addQuestion)
@@ -56,8 +60,10 @@ export function Preview({
     return (
       <div className="grid h-full place-items-center p-6">
         <div className="w-full max-w-md text-center">
-          <p className="font-display text-2xl font-semibold">Add your first question</p>
-          <p className="mt-1.5 text-text-muted">Pick a type. You can change it later.</p>
+          <p className="font-display text-2xl font-semibold">
+            {t('builder.preview.firstQuestion')}
+          </p>
+          <p className="mt-1.5 text-text-muted">{t('builder.preview.pickType')}</p>
           <TypePicker
             onPick={addQuestion}
             className="mt-6 rounded-3xl border border-border bg-surface p-2 text-left"
@@ -74,16 +80,16 @@ export function Preview({
     <div className="flex h-full flex-col p-4 lg:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 pb-3">
         <div className="min-w-0">
-          <h2 className="text-sm font-semibold">{design ? 'Preview' : 'Editor'}</h2>
+          <h2 className="text-sm font-semibold">
+            {design ? t('builder.preview.previewTitle') : t('builder.preview.editorTitle')}
+          </h2>
           <p className="text-xs text-pretty text-text-muted">
-            {design
-              ? 'What people see, with your design.'
-              : 'Click any text to change it. Preview lets you try the form.'}
+            {design ? t('builder.preview.designHint') : t('builder.preview.editorHint')}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <fieldset className="flex rounded-full bg-surface p-1 text-xs font-medium shadow-[0_0_0_1px_var(--border)]">
-            <legend className="sr-only">Preview size</legend>
+            <legend className="sr-only">{t('builder.preview.size')}</legend>
             {(['desktop', 'phone'] as const).map((d) => (
               <button
                 key={d}
@@ -91,18 +97,18 @@ export function Preview({
                 aria-pressed={device === d}
                 onClick={() => setDevice(d)}
                 className={cn(
-                  'rounded-full px-3 py-1 capitalize focus-visible:outline-2 focus-visible:outline-ring',
+                  'rounded-full px-3 py-1 focus-visible:outline-2 focus-visible:outline-ring',
                   device === d ? 'bg-text text-bg' : 'text-text-muted hover:text-text',
                 )}
               >
-                {d}
+                {t(`builder.preview.${d}`)}
               </button>
             ))}
           </fieldset>
           {total > 0 && (
             <Button variant="secondary" size="sm" onClick={onFullScreen}>
               <EyeIcon size={15} />
-              Preview
+              {t('builder.previewButton')}
             </Button>
           )}
         </div>
@@ -138,9 +144,7 @@ export function Preview({
                 }
               />
             ) : (
-              <p className="text-center text-(--f-muted)">
-                The welcome screen is off. Turn it on in the settings.
-              </p>
+              <p className="text-center text-(--f-muted)">{t('builder.preview.welcomeOff')}</p>
             )
           ) : selected === 'thankYou' ? (
             <ThankYouView
@@ -167,7 +171,7 @@ export function Preview({
               }
             />
           ) : (
-            <p className="text-center text-(--f-muted)">Select a question to preview it.</p>
+            <p className="text-center text-(--f-muted)">{t('builder.preview.selectQuestion')}</p>
           )}
         </div>
       </FormTheme>

@@ -1,0 +1,9 @@
+import type { en } from './en'
+
+// Typed keys: t('header.logIn') is checked, and a typo is a compile error.
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    defaultNS: 'translation'
+    resources: { translation: typeof en }
+  }
+}

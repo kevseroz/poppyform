@@ -1,12 +1,16 @@
 import { useState } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { PASSWORD_MIN, registerSchema } from '@poppyform/shared'
 import { Input } from '@/components/ui/Input'
 import { AuthLayout, authLink } from '@/features/auth/AuthLayout'
 import { apiFieldErrors, zodFieldErrors, type FieldErrors } from '@/features/auth/fieldErrors'
 import { safeNext, useRegister } from '@/features/auth/queries'
+import { currentLocale, useMsg } from '@/i18n'
 
 export function SignupPage() {
+  const { t } = useTranslation()
+  const tm = useMsg()
   const register = useRegister()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -20,7 +24,7 @@ export function SignupPage() {
 
   function submit() {
     setMessage(null)
-    const parsed = registerSchema.safeParse({ name, email, password })
+    const parsed = registerSchema.safeParse({ name, email, password, locale: currentLocale() })
     if (!parsed.success) return setErrors(zodFieldErrors(parsed.error))
     setErrors({})
     register.mutate(parsed.data, {
@@ -35,62 +39,60 @@ export function SignupPage() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Free, and your first form is a minute away."
+      title={t('auth.signup.title')}
+      subtitle={t('auth.signup.subtitle')}
       error={message}
-      submitLabel="Create account"
+      submitLabel={t('auth.signup.submit')}
       pending={register.isPending}
       onSubmit={submit}
       note={
-        <>
-          By creating an account you agree to the{' '}
-          <Link to="/terms" className={authLink}>
-            Terms
-          </Link>{' '}
-          and{' '}
-          <Link to="/privacy" className={authLink}>
-            Privacy policy
-          </Link>
-          .
-        </>
+        <Trans
+          i18nKey="auth.signup.agree"
+          components={{
+            terms: <Link to="/terms" className={authLink} />,
+            privacy: <Link to="/privacy" className={authLink} />,
+          }}
+        />
       }
       footer={
-        <>
-          Already have an account?{' '}
-          <Link
-            to={`/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}
-            className={authLink}
-          >
-            Log in
-          </Link>
-        </>
+        <Trans
+          i18nKey="auth.signup.haveAccount"
+          components={{
+            link: (
+              <Link
+                to={`/login${next ? `?next=${encodeURIComponent(next)}` : ''}`}
+                className={authLink}
+              />
+            ),
+          }}
+        />
       }
     >
       <Input
-        label="Name"
+        label={t('auth.name')}
         autoComplete="name"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        error={errors.name}
+        error={errors.name && tm(errors.name)}
       />
       <Input
-        label="Email"
+        label={t('auth.email')}
         type="email"
         autoComplete="email"
         inputMode="email"
         spellCheck={false}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        error={errors.email}
+        error={errors.email && tm(errors.email)}
       />
       <Input
-        label="Password"
+        label={t('auth.password')}
         type="password"
         autoComplete="new-password"
-        hint={`At least ${PASSWORD_MIN} characters.`}
+        hint={t('auth.passwordHint', { count: PASSWORD_MIN })}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
-        error={errors.password}
+        error={errors.password && tm(errors.password)}
       />
     </AuthLayout>
   )

@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { publishProblems, validateAnswers } from './answers'
 import { emptyDraftContent, END, type DraftContent, type Question, type Rule } from './content'
 import { answersOnPath, matches, nextIndex, pathFor, ruleProblems, ruleWarnings } from './logic'
+import { msg, translate, type Msg } from './messages'
+
+const en = (m: Msg) => translate('en', m)
 
 const base = { description: '', required: true }
 const opts = [
@@ -178,7 +181,7 @@ describe('ruleProblems', () => {
       rule('q_gone', 'answered', null, END),
       rule('q_src1', 'is', 'o_fr01', 'q_nps1'),
     ])
-    expect([...ruleProblems(content).values()]).toEqual([
+    expect([...ruleProblems(content).values()].map(en)).toEqual([
       'It jumps backwards. Pick a later question.',
       'The question it jumps to was deleted.',
       'Pick an option (the one it used was deleted).',
@@ -189,7 +192,7 @@ describe('ruleProblems', () => {
 
   it('blocks publishing while a rule is broken', () => {
     const problems = publishProblems(form([rule('q_nps1', 'gte', 9, 'q_src1')]))
-    expect(problems.map((p) => p.message)).toEqual([
+    expect(problems.map((p) => en(p.message))).toEqual([
       'A logic rule on question 3: It jumps backwards. Pick a later question.',
     ])
   })
@@ -203,7 +206,7 @@ describe('ruleWarnings', () => {
     // Move "Your email?" up to right after the NPS question: the jump now skips nothing.
     const moved = form([skipWhy])
     moved.questions = [q.source, q.friend, q.nps, q.email, q.why]
-    expect(ruleWarnings(moved).get(skipWhy.id)).toMatch(/question 4 comes right after anyway/)
+    expect(en(ruleWarnings(moved).get(skipWhy.id)!)).toMatch(/question 4 comes right after anyway/)
     expect(publishProblems(moved)).toEqual([]) // a warning, not a blocker
   })
 
@@ -211,7 +214,7 @@ describe('ruleWarnings', () => {
     const backwards = rule('q_nps1', 'gte', 9, 'q_src1')
     expect(ruleWarnings(form([backwards])).size).toBe(0)
     const toEnd = rule('q_eml1', 'answered', null, END)
-    expect(ruleWarnings(form([toEnd])).get(toEnd.id)).toMatch(/form ends/)
+    expect(en(ruleWarnings(form([toEnd])).get(toEnd.id)!)).toMatch(/form ends/)
   })
 })
 
@@ -224,8 +227,8 @@ describe('validating a submission along the path', () => {
   it('a required question on the path still is', () => {
     const answers = { q_src1: { optionId: 'o_fr01' }, q_nps1: 3 }
     expect(validateAnswers(form(), answers)).toEqual({
-      q_fri1: ['This question needs an answer.'],
-      q_why1: ['This question needs an answer.'],
+      q_fri1: [msg('answer.required')],
+      q_why1: [msg('answer.required')],
     })
   })
 

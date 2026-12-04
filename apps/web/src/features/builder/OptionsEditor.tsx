@@ -16,6 +16,7 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
 import { MAX_OPTIONS, type Option } from '@poppyform/shared'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 import { newOption } from './factory'
 import { HandleIcon } from './Handle'
@@ -39,6 +40,7 @@ function OptionRow({
   onKeyDown: (e: KeyboardEvent<HTMLInputElement>) => void
   onPaste: (e: ClipboardEvent<HTMLInputElement>) => void
 }) {
+  const { t } = useTranslation()
   const {
     attributes,
     listeners,
@@ -60,7 +62,7 @@ function OptionRow({
       <button
         ref={setActivatorNodeRef}
         type="button"
-        aria-label={`Move option ${index + 1}`}
+        aria-label={t('builder.options.move', { n: index + 1 })}
         className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-text-muted/70 hover:text-text focus-visible:outline-2 focus-visible:outline-ring"
         {...attributes}
         {...listeners}
@@ -69,18 +71,18 @@ function OptionRow({
       </button>
       <input
         ref={inputRef}
-        aria-label={`Option ${index + 1}`}
+        aria-label={t('builder.options.option', { n: index + 1 })}
         value={option.label}
         maxLength={200}
         onChange={(e) => onLabel(e.target.value)}
         onKeyDown={onKeyDown}
         onPaste={onPaste}
-        placeholder={`Option ${index + 1}`}
+        placeholder={t('builder.options.option', { n: index + 1 })}
         className="h-full min-w-0 flex-1 bg-transparent text-base text-text placeholder:text-text-muted focus:outline-none sm:text-sm"
       />
       <button
         type="button"
-        aria-label={`Remove option ${index + 1}`}
+        aria-label={t('builder.options.remove', { n: index + 1 })}
         disabled={onlyOne}
         onClick={onRemove}
         className="grid size-8 shrink-0 place-items-center rounded-lg text-lg text-text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring disabled:invisible"
@@ -102,6 +104,7 @@ export function OptionsEditor({
   options: Option[]
   onChange: (options: Option[], group?: string) => void
 }) {
+  const { t } = useTranslation()
   /** The option to focus once it is on screen (a new one, or the neighbour of a removed one). */
   const focusNext = useRef<string | null>(null)
   const sensors = useSensors(
@@ -137,7 +140,7 @@ export function OptionsEditor({
 
   return (
     <fieldset className="flex flex-col gap-1.5">
-      <legend className="mb-1.5 text-sm font-medium">Options</legend>
+      <legend className="mb-1.5 text-sm font-medium">{t('builder.options.legend')}</legend>
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <SortableContext items={options.map((o) => o.id)} strategy={verticalListSortingStrategy}>
           <ol className="flex flex-col gap-1.5">
@@ -196,17 +199,19 @@ export function OptionsEditor({
         </SortableContext>
       </DndContext>
       {full ? (
-        <p className="px-1 text-sm text-text-muted">Up to {MAX_OPTIONS} options.</p>
+        <p className="px-1 text-sm text-text-muted">
+          {t('builder.options.max', { count: MAX_OPTIONS })}
+        </p>
       ) : (
         <button
           type="button"
           onClick={() => insertAfter(options.length - 1)}
           className="w-fit rounded-lg px-1 py-1 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-ring"
         >
-          + Add option
+          {t('builder.options.add')}
         </button>
       )}
-      <p className="px-1 text-xs text-text-muted">Tip: paste a list to add one option per line.</p>
+      <p className="px-1 text-xs text-text-muted">{t('builder.options.tip')}</p>
     </fieldset>
   )
 }

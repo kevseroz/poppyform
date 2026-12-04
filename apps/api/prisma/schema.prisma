@@ -24,6 +24,8 @@ model User {
   passwordHash  String
   /// Set only for "Try the demo" accounts: the nightly cleanup deletes them after this time.
   demoExpiresAt DateTime?
+  /// The language they chose ("en", "tr"). Null until they pick one or sign up with one.
+  locale        String?
   createdAt     DateTime  @default(now())
   forms         Form[]
 

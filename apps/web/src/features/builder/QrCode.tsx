@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
 import { encode } from 'uqr'
 import { Button } from '@/components/ui/Button'
 
@@ -10,6 +11,7 @@ const PNG_SCALE = 16
  * on white: scanners need the contrast, even in dark mode.
  */
 export function QrCode({ url, fileName }: { url: string; fileName: string }) {
+  const { t } = useTranslation()
   const { size, data, path } = useMemo(() => {
     const qr = encode(url, { ecc: 'M', border: 2 })
     let d = ''
@@ -48,7 +50,7 @@ export function QrCode({ url, fileName }: { url: string; fileName: string }) {
     <div className="flex flex-wrap items-center gap-5">
       <svg
         role="img"
-        aria-label={`QR code for ${url}`}
+        aria-label={t('builder.share.qrLabel', { url })}
         viewBox={`0 0 ${size} ${size}`}
         shapeRendering="crispEdges"
         className="size-40 shrink-0 rounded-xl bg-white shadow-[0_0_0_1px_var(--border)]"
@@ -56,11 +58,9 @@ export function QrCode({ url, fileName }: { url: string; fileName: string }) {
         <path d={path} fill="#000" />
       </svg>
       <div className="flex max-w-56 flex-col items-start gap-3">
-        <p className="text-sm text-pretty text-text-muted">
-          Print it on a poster, a receipt or a table card. Scanning it opens the form.
-        </p>
+        <p className="text-sm text-pretty text-text-muted">{t('builder.share.qrHint')}</p>
         <Button variant="secondary" size="sm" onClick={download}>
-          Download PNG
+          {t('builder.share.download')}
         </Button>
       </div>
     </div>

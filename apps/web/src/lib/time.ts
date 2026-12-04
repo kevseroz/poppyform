@@ -1,4 +1,4 @@
-const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+import i18n, { t } from 'i18next'
 
 const steps: [Intl.RelativeTimeFormatUnit, number][] = [
   ['second', 60],
@@ -9,10 +9,11 @@ const steps: [Intl.RelativeTimeFormatUnit, number][] = [
   ['year', Infinity],
 ]
 
-/** "just now", "5 minutes ago", "yesterday", "3 months ago" */
+/** "just now", "5 minutes ago", "yesterday", "3 months ago", in the app's language. */
 export function timeAgo(iso: string, now = Date.now()) {
+  const rtf = new Intl.RelativeTimeFormat(i18n.language, { numeric: 'auto' })
   let value = (new Date(iso).getTime() - now) / 1000
-  if (Math.abs(value) < 45) return 'just now'
+  if (Math.abs(value) < 45) return t('common.justNow')
   for (const [unit, size] of steps) {
     if (Math.abs(value) < size) return rtf.format(Math.round(value), unit)
     value /= size

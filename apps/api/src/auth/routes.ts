@@ -1,10 +1,19 @@
 import { Router, type Response } from 'express'
 import { rateLimit } from 'express-rate-limit'
-import { deleteAccountSchema, loginSchema, registerSchema, type User } from '@poppyform/shared'
+import {
+  deleteAccountSchema,
+  isLocale,
+  loginSchema,
+  registerSchema,
+  translate,
+  updateMeSchema,
+  type User,
+} from '@poppyform/shared'
 import { prisma } from '../db'
 import { createDemoAccount, deleteExpiredDemos } from '../demo/seed'
 import { Prisma } from '../generated/prisma/client'
 import { HttpError, parseBody } from '../http'
+import { localeOf } from '../locale'
 import { checkPassword, DUMMY_HASH, hashPassword } from './password'
 import { currentUserId, requireAuth } from './requireAuth'
 import { endSession, startSession } from './session'
@@ -14,6 +23,7 @@ const userSelect = {
   name: true,
   email: true,
   demoExpiresAt: true,
+  locale: true,
 } satisfies Prisma.UserSelect
 
 type UserRow = Prisma.UserGetPayload<{ select: typeof userSelect }>
@@ -26,8 +36,8 @@ const limiter = (skipSuccessfulRequests: boolean) =>
     skipSuccessfulRequests,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    handler: (_req, res) => {
-      res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' })
+    handler: (req, res) => {
+      res.status(429).json({ error: translate(localeOf(req), 'errors.tooManyAttempts') })
     },
   })
 
@@ -38,6 +48,7 @@ function sendUser(res: Response, row: UserRow, status = 200) {
     name: row.name,
     email: row.email,
     demoExpiresAt: row.demoExpiresAt?.toISOString() ?? null,
+    locale: isLocale(row.locale) ? row.locale : null,
   }
   res.status(status).json(user)
 }
@@ -53,14 +64,13 @@ authRouter.post('/register', limiter(false), async (req, res) => {
         name: input.name,
         email: input.email,
         passwordHash: await hashPassword(input.password),
+        locale: input.locale ?? null,
       },
       select: userSelect,
     })
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-      throw new HttpError(409, 'An account with this email already exists.', {
-        email: ['An account with this email already exists. Log in instead.'],
-      })
+      throw new HttpError(409, 'errors.emailTaken', { email: ['errors.emailTakenField'] })
     }
     throw err
   }
@@ -73,7 +83,7 @@ authRouter.post('/login', limiter(true), async (req, res) => {
   const user = await prisma.user.findUnique({ where: { email: input.email } })
   // Always run bcrypt, even with no user, so both failures take the same time.
   const ok = await checkPassword(input.password, user?.passwordHash ?? DUMMY_HASH)
-  if (!user || !ok) throw new HttpError(401, 'Email or password is wrong.')
+  if (!user || !ok) throw new HttpError(401, 'errors.wrongLogin')
   startSession(res, user.id)
   sendUser(res, user)
 })
@@ -84,8 +94,8 @@ const demoLimiter = rateLimit({
   limit: 5,
   standardHeaders: 'draft-8',
   legacyHeaders: false,
-  handler: (_req, res) => {
-    res.status(429).json({ error: 'Too many demo accounts from your network. Try again later.' })
+  handler: (req, res) => {
+    res.status(429).json({ error: translate(localeOf(req), 'errors.tooManyDemos') })
   },
 })
 
@@ -111,8 +121,19 @@ authRouter.get('/me', requireAuth, async (req, res) => {
   if (!user) {
     // Valid token, but the account is gone.
     endSession(res)
-    throw new HttpError(401, 'Log in to continue.')
+    throw new HttpError(401, 'errors.loginRequired')
   }
+  sendUser(res, user)
+})
+
+/** Change account settings: the language, so it follows the person to other devices. */
+authRouter.patch('/me', requireAuth, async (req, res) => {
+  const { locale } = parseBody(updateMeSchema, req.body)
+  const user = await prisma.user.update({
+    where: { id: currentUserId(req) },
+    data: { locale },
+    select: userSelect,
+  })
   sendUser(res, user)
 })
 
@@ -132,13 +153,13 @@ authRouter.delete('/me', requireAuth, limiter(true), async (req, res) => {
   })
   if (!user) {
     endSession(res)
-    throw new HttpError(401, 'Log in to continue.')
+    throw new HttpError(401, 'errors.loginRequired')
   }
   if (user.demoExpiresAt) {
-    throw new HttpError(403, 'Demo accounts delete themselves after 24 hours.')
+    throw new HttpError(403, 'errors.demoNoDelete')
   }
   if (!(await checkPassword(password, user.passwordHash))) {
-    throw new HttpError(400, 'That password is wrong.', { password: ['That password is wrong.'] })
+    throw new HttpError(400, 'errors.wrongPassword', { password: ['errors.wrongPassword'] })
   }
   await prisma.user.delete({ where: { id } })
   endSession(res)

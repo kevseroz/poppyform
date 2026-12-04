@@ -33,9 +33,7 @@ describe('themes', () => {
   it('warns about unreadable colours instead of blocking', () => {
     const theme = defaultTheme()
     theme.colors.text = '#e9e2d8'
-    expect(themeProblems(theme)).toEqual([
-      'The text is hard to read on this background. Make one lighter or darker.',
-    ])
+    expect(themeProblems(theme)).toEqual(['theme.textContrast'])
   })
 
   it('knows when settings still match a preset', () => {

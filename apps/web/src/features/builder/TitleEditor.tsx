@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { FORM_TITLE_MAX, type FormDetail } from '@poppyform/shared'
+import { useTranslation } from 'react-i18next'
+import { FORM_TITLE_MAX, translate, type FormDetail } from '@poppyform/shared'
 import { useUpdateForm } from '@/features/forms/queries'
+import { currentLocale } from '@/i18n'
 import { ApiError } from '@/lib/api'
 
 /** The form's name, edited in place. Enter or leaving the field saves; Esc cancels. */
@@ -11,6 +13,7 @@ export function TitleEditor({
   form: FormDetail
   onError: (message: string | null) => void
 }) {
+  const { t } = useTranslation()
   const update = useUpdateForm()
   const [title, setTitle] = useState(form.title)
   const [saved, setSaved] = useState(form.title)
@@ -19,7 +22,7 @@ export function TitleEditor({
     const next = title.trim()
     if (next === saved) return setTitle(saved)
     if (!next) {
-      onError('Give the form a title.')
+      onError(translate(currentLocale(), 'fields.titleRequired'))
       return setTitle(saved)
     }
     onError(null)
@@ -45,17 +48,17 @@ export function TitleEditor({
         aria-hidden
         className={`${text} invisible col-start-1 row-start-1 h-0 overflow-hidden whitespace-pre`}
       >
-        {title || 'Untitled form'}
+        {title || t('builder.untitledForm')}
       </span>
       <input
-        aria-label="Form title"
+        aria-label={t('builder.formTitle')}
         // The builder's Ctrl+Z is for questions; the title keeps the browser's own undo.
         data-native-undo
         value={title}
         maxLength={FORM_TITLE_MAX}
         // No built-in width (browsers default to ~20 characters); the copy above sets it.
         size={1}
-        placeholder="Untitled form"
+        placeholder={t('builder.untitledForm')}
         onChange={(e) => setTitle(e.target.value)}
         onBlur={save}
         onKeyDown={(e) => {

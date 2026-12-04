@@ -1,4 +1,6 @@
+import { t } from 'i18next'
 import { apiErrorSchema, type ApiErrorBody } from '@poppyform/shared'
+import { currentLocale } from '@/i18n'
 
 const baseUrl = import.meta.env.VITE_API_URL ?? '/api'
 
@@ -29,11 +31,15 @@ export async function api(
       method,
       credentials: 'include',
       keepalive,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      // The API answers errors (and chart labels like "Other") in this language.
+      headers: {
+        'accept-language': currentLocale(),
+        ...(body !== undefined && { 'content-type': 'application/json' }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
   } catch {
-    throw new ApiError(0, 'Can’t reach the server. Check your connection and try again.')
+    throw new ApiError(0, t('common.unreachable'))
   }
 
   if (res.status === 204) return undefined
@@ -42,7 +48,7 @@ export async function api(
     const parsed = apiErrorSchema.safeParse(data)
     throw new ApiError(
       res.status,
-      parsed.success ? parsed.data.error : 'Something went wrong. Try again.',
+      parsed.success ? parsed.data.error : t('common.serverError'),
       parsed.success ? parsed.data.issues : undefined,
     )
   }

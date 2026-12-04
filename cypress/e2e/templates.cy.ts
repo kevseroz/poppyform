@@ -28,7 +28,7 @@ describe('templates', () => {
     cy.findByLabelText('Form title').should('have.value', 'Holiday party RSVP')
     // A real, editable draft: its logic came with it.
     cy.findByRole('navigation', { name: 'Builder sections' })
-      .findByRole('button', { name: /logic/ })
+      .findByRole('button', { name: /^Logic/ })
       .click()
     cy.contains('Can you make it?')
   })

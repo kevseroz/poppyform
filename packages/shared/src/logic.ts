@@ -1,4 +1,5 @@
 import { isEmptyAnswer } from './answers'
+import { msg, type Msg } from './messages'
 import {
   END,
   type DraftContent,
@@ -134,20 +135,20 @@ export function matches(q: Question, rule: Rule, answer: unknown): boolean {
 }
 
 /** What's wrong with each rule, by rule id. Drafts may have problems; published forms can't. */
-export function ruleProblems(content: DraftContent): Map<string, string> {
-  const problems = new Map<string, string>()
+export function ruleProblems(content: DraftContent): Map<string, Msg> {
+  const problems = new Map<string, Msg>()
   const index = new Map(content.questions.map((q, i) => [q.id, i]))
 
   for (const rule of content.rules) {
     const from = index.get(rule.when.questionId)
     const q = from === undefined ? undefined : content.questions[from]
     if (from === undefined || !q) {
-      problems.set(rule.id, 'Its question was deleted.')
+      problems.set(rule.id, msg('logic.questionDeleted'))
       continue
     }
     const info = operatorInfo(q.type, rule.when.operator)
     if (!info) {
-      problems.set(rule.id, 'The question’s type changed. Pick the condition again.')
+      problems.set(rule.id, msg('logic.typeChanged'))
       continue
     }
     const v = rule.when.value
@@ -160,17 +161,15 @@ export function ruleProblems(content: DraftContent): Map<string, string> {
     if (badValue) {
       problems.set(
         rule.id,
-        info.value === 'option'
-          ? 'Pick an option (the one it used was deleted).'
-          : 'Fill in the value.',
+        info.value === 'option' ? msg('logic.optionDeleted') : msg('logic.noValue'),
       )
       continue
     }
     const target = rule.then.jumpTo
     if (target === END) continue
     const to = index.get(target)
-    if (to === undefined) problems.set(rule.id, 'The question it jumps to was deleted.')
-    else if (to <= from) problems.set(rule.id, 'It jumps backwards. Pick a later question.')
+    if (to === undefined) problems.set(rule.id, msg('logic.targetDeleted'))
+    else if (to <= from) problems.set(rule.id, msg('logic.backwards'))
   }
   return problems
 }
@@ -182,9 +181,9 @@ export function ruleProblems(content: DraftContent): Map<string, string> {
  */
 export function ruleWarnings(
   content: DraftContent,
-  problems: Map<string, string> = ruleProblems(content),
-): Map<string, string> {
-  const warnings = new Map<string, string>()
+  problems: Map<string, Msg> = ruleProblems(content),
+): Map<string, Msg> {
+  const warnings = new Map<string, Msg>()
   const index = new Map(content.questions.map((q, i) => [q.id, i]))
   for (const rule of content.rules) {
     if (problems.has(rule.id)) continue
@@ -194,8 +193,8 @@ export function ruleWarnings(
     warnings.set(
       rule.id,
       to === content.questions.length
-        ? 'This rule skips nothing: the form ends after this question anyway.'
-        : `This rule skips nothing: question ${to + 1} comes right after anyway. Did questions move? Pick where it should jump.`,
+        ? msg('logic.skipsNothingEnd')
+        : msg('logic.skipsNothing', { n: to + 1 }),
     )
   }
   return warnings
@@ -209,7 +208,7 @@ export function nextIndex(
   content: DraftContent,
   index: number,
   answers: Record<string, unknown>,
-  problems: Map<string, string> = ruleProblems(content),
+  problems: Map<string, Msg> = ruleProblems(content),
 ): number {
   const q = content.questions[index]
   if (!q) return content.questions.length

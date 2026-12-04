@@ -1,5 +1,6 @@
 import * as RadixSelect from '@radix-ui/react-select'
 import { useId } from 'react'
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 
 export type SelectOption = { value: string; label: string; disabled?: boolean }
@@ -54,7 +55,7 @@ export function Dropdown({
   value,
   onChange,
   options,
-  placeholder = 'Choose…',
+  placeholder,
   variant = 'compact',
   id,
   className,
@@ -70,6 +71,7 @@ export function Dropdown({
   'aria-label'?: string
   'aria-labelledby'?: string
 }) {
+  const { t } = useTranslation()
   return (
     <RadixSelect.Root value={value || undefined} onValueChange={onChange}>
       <RadixSelect.Trigger
@@ -85,7 +87,7 @@ export function Dropdown({
         )}
       >
         <span className="min-w-0 truncate">
-          <RadixSelect.Value placeholder={placeholder} />
+          <RadixSelect.Value placeholder={placeholder ?? t('common.choose')} />
         </span>
         <RadixSelect.Icon className="text-text-muted transition-transform duration-150 group-data-[state=open]:rotate-180">
           <ChevronIcon />

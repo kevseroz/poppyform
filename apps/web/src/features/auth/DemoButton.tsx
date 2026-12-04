@@ -1,17 +1,13 @@
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { useDemo } from './queries'
 
 /** One click to a private demo account with sample forms and responses. */
-export function DemoButton({
-  className,
-  label = 'Try the demo',
-}: {
-  className?: string
-  label?: string
-}) {
+export function DemoButton({ className, label }: { className?: string; label?: string }) {
+  const { t } = useTranslation()
   const demo = useDemo()
   const navigate = useNavigate()
   const [slow, setSlow] = useState(false)
@@ -33,13 +29,13 @@ export function DemoButton({
         loading={demo.isPending}
         onClick={() => demo.mutate(undefined, { onSuccess: () => navigate('/forms') })}
       >
-        {demo.isPending ? 'Setting up your demo…' : label}
+        {demo.isPending ? t('demo.settingUp') : (label ?? t('demo.try'))}
       </Button>
       <p aria-live="polite" className="max-w-xs text-sm text-pretty text-text-muted">
         {demo.isError ? (
           <span className="text-danger">{demo.error.message}</span>
         ) : slow ? (
-          'Waking up the server. It sleeps when nobody is using it, so this can take up to a minute.'
+          t('demo.waking')
         ) : null}
       </p>
     </div>

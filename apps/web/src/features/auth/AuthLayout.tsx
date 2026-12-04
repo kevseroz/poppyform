@@ -1,5 +1,7 @@
 import type { FormEvent, ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { LanguageMenu } from '@/components/LanguageMenu'
 import { LogoMark } from '@/components/Logo'
 import { ThemeToggle } from '@/components/ThemeToggle'
 import { Button } from '@/components/ui/Button'
@@ -26,6 +28,8 @@ export function AuthLayout({
   note?: ReactNode
   children: ReactNode
 }) {
+  const { t } = useTranslation()
+
   function submit(e: FormEvent) {
     e.preventDefault()
     if (!pending) onSubmit()
@@ -33,13 +37,14 @@ export function AuthLayout({
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <div className="flex justify-end p-3">
+      <div className="flex justify-end gap-1 p-3">
+        <LanguageMenu />
         <ThemeToggle />
       </div>
       <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center px-4 pb-24">
         <Link
           to="/"
-          aria-label="Poppyform home"
+          aria-label={t('common.homeLink')}
           className="w-fit rounded-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <LogoMark size={36} />

@@ -98,7 +98,7 @@ export async function createDemoAccount() {
         passwordHash: DUMMY_HASH,
         demoExpiresAt: new Date(now + DEMO_HOURS * 60 * MINUTE),
       },
-      select: { id: true, name: true, email: true, demoExpiresAt: true },
+      select: { id: true, name: true, email: true, demoExpiresAt: true, locale: true },
     }),
     prisma.form.createMany({ data: forms }),
     prisma.formVersion.createMany({ data: versions }),

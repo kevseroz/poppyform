@@ -1,8 +1,10 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { DeleteAccountDialog } from '@/features/auth/DeleteAccountDialog'
 import { useLogout, useMe } from '@/features/auth/queries'
 import { DemoBanner } from './DemoBanner'
+import { LanguageMenu } from './LanguageMenu'
 import { Logo } from './Logo'
 import { ThemeToggle } from './ThemeToggle'
 import { Menu } from './ui/Menu'
@@ -11,6 +13,7 @@ const navLink =
   'hidden h-10 items-center rounded-full px-3 text-sm font-medium text-text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring min-[420px]:inline-flex'
 
 export function AppHeader() {
+  const { t } = useTranslation()
   const me = useMe()
   const logout = useLogout()
   const navigate = useNavigate()
@@ -23,7 +26,7 @@ export function AppHeader() {
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         <Link
           to={user ? '/forms' : '/'}
-          aria-label={user ? 'Poppyform, your forms' : 'Poppyform home'}
+          aria-label={user ? t('header.formsLink') : t('common.homeLink')}
           className="rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           <Logo />
@@ -31,24 +34,31 @@ export function AppHeader() {
         <div className="flex items-center gap-1">
           {me.isSuccess && !user && (
             <Link to="/login" className={navLink}>
-              Log in
+              {t('header.logIn')}
             </Link>
           )}
+          <LanguageMenu />
           <ThemeToggle />
           {user && (
             <Menu
               bare
-              label={`Account: ${user.name}`}
+              label={t('header.account', { name: user.name })}
               className="flex h-10 items-center gap-2 pr-3 pl-1"
               items={[
                 {
-                  label: logout.isPending ? 'Logging out…' : 'Log out',
+                  label: logout.isPending ? t('header.loggingOut') : t('header.logOut'),
                   onSelect: () => logout.mutate(undefined, { onSuccess: () => navigate('/login') }),
                 },
                 // A demo deletes itself after 24 hours; it has nothing worth deleting by hand.
                 ...(user.demoExpiresAt
                   ? []
-                  : [{ label: 'Delete account', danger: true, onSelect: () => setDeleting(true) }]),
+                  : [
+                      {
+                        label: t('header.deleteAccount'),
+                        danger: true,
+                        onSelect: () => setDeleting(true),
+                      },
+                    ]),
               ]}
             >
               <span

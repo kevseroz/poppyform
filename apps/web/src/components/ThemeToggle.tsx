@@ -1,13 +1,15 @@
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '@/lib/theme'
 
 export function ThemeToggle() {
+  const { t } = useTranslation()
   const { theme, toggle } = useTheme()
   const dark = theme === 'dark'
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={dark ? t('header.toLight') : t('header.toDark')}
       className="grid size-10 place-items-center rounded-full text-text-muted transition-colors duration-150 hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
     >
       {dark ? (

@@ -12,6 +12,7 @@ import {
   updateFormSchema,
   type FormDetail,
   type FormSummary,
+  type Msg,
 } from '@poppyform/shared'
 import { currentUserId, requireAuth } from '../auth/requireAuth'
 import { prisma } from '../db'
@@ -58,7 +59,7 @@ function readDraft(raw: unknown, formIdForLog: string) {
 /** A malformed id can't match any row, so it is a 404 like any other unknown id. */
 function formId(raw: string) {
   const id = z.uuid().safeParse(raw)
-  if (!id.success) throw new HttpError(404, 'Not found')
+  if (!id.success) throw new HttpError(404, 'errors.notFound')
   return id.data
 }
 
@@ -106,7 +107,9 @@ formsRouter.post('/', async (req, res) => {
   // A template id picks content from the shared list; the client never sends the content.
   const template = input.templateId === undefined ? undefined : findTemplate(input.templateId)
   if (input.templateId !== undefined && !template) {
-    throw new HttpError(400, 'That template doesn’t exist.', { templateId: ['Unknown template.'] })
+    throw new HttpError(400, 'errors.unknownTemplate', {
+      templateId: ['errors.unknownTemplateField'],
+    })
   }
   const form = await createWithSlug({
     title: input.title ?? template?.title,
@@ -125,7 +128,7 @@ formsRouter.get('/:id', async (req, res) => {
       publishedVersion: { select: { versionNumber: true, publishedAt: true } },
     },
   })
-  if (!form) throw new HttpError(404, 'Not found')
+  if (!form) throw new HttpError(404, 'errors.notFound')
   const { draftContent, publishedVersion, ...summary } = form
   const body: FormDetail = {
     ...toSummary(summary),
@@ -170,11 +173,8 @@ formsRouter.patch('/:id', async (req, res) => {
   } catch (err) {
     if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2025')) throw err
     const exists = await prisma.form.findFirst({ where: { id, ownerId }, select: { id: true } })
-    if (!exists) throw new HttpError(404, 'Not found')
-    throw new HttpError(
-      409,
-      'This form was changed somewhere else (another tab?). Reload to get the latest version.',
-    )
+    if (!exists) throw new HttpError(404, 'errors.notFound')
+    throw new HttpError(409, 'errors.changedElsewhere')
   }
 })
 
@@ -190,7 +190,7 @@ formsRouter.post('/:id/duplicate', async (req, res) => {
   const source = await prisma.form.findFirst({
     where: { id: formId(req.params.id), ownerId },
   })
-  if (!source) throw new HttpError(404, 'Not found')
+  if (!source) throw new HttpError(404, 'errors.notFound')
 
   // The copy is always a fresh draft with its own link, even if the original is published.
   const form = await createWithSlug({
@@ -215,7 +215,7 @@ formsRouter.post('/:id/publish', async (req, res) => {
         where: { id, ownerId },
         select: { ...summarySelect, draftContent: true },
       })
-      if (!current) throw new HttpError(404, 'Not found')
+      if (!current) throw new HttpError(404, 'errors.notFound')
       const { draftContent, ...summary } = current
 
       // Nothing new since the last publish: don't make an identical version.
@@ -224,13 +224,12 @@ formsRouter.post('/:id/publish', async (req, res) => {
       }
 
       const draft = draftContentSchema.safeParse(draftContent)
-      if (!draft.success)
-        throw new HttpError(400, 'This draft can’t be published. Reload the builder.')
+      if (!draft.success) throw new HttpError(400, 'errors.draftUnreadable')
       const problems = publishProblems(draft.data)
       if (problems.length) {
-        const issues: Record<string, string[]> = {}
+        const issues: Record<string, Msg[]> = {}
         for (const p of problems) (issues[p.questionId ?? 'general'] ??= []).push(p.message)
-        throw new HttpError(400, 'Fix these before publishing.', issues)
+        throw new HttpError(400, 'errors.fixBeforePublish', issues)
       }
 
       const last = await tx.formVersion.findFirst({
@@ -259,7 +258,7 @@ formsRouter.post('/:id/publish', async (req, res) => {
   } catch (err) {
     // Two publishes at once both try to create version N+1; the unique index stops one.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
-      throw new HttpError(409, 'This form is already being published. Try again in a moment.')
+      throw new HttpError(409, 'errors.publishing')
     }
     throw err
   }
@@ -270,7 +269,7 @@ formsRouter.post('/:id/unpublish', async (req, res) => {
   const id = formId(req.params.id)
   const ownerId = currentUserId(req)
   const current = await prisma.form.findFirst({ where: { id, ownerId }, select: { status: true } })
-  if (!current) throw new HttpError(404, 'Not found')
+  if (!current) throw new HttpError(404, 'errors.notFound')
   const form = await prisma.form.update({
     where: { id, ownerId },
     data: current.status === 'published' ? { status: 'draft' } : {},

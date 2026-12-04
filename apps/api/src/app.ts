@@ -24,7 +24,7 @@ export function createApp() {
   // so refusing them closes the classic CSRF route on top of SameSite cookies.
   app.use((req, _res, next) => {
     if (req.method !== 'GET' && req.is(['urlencoded', 'multipart', 'text/plain'])) {
-      throw new HttpError(415, 'Send JSON.')
+      throw new HttpError(415, 'errors.sendJson')
     }
     next()
   })

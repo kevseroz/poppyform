@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { FormDetail } from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { useUnpublishForm } from '@/features/forms/queries'
@@ -18,6 +19,7 @@ export function SharePanel({
   onPublish: () => void
   publishing: boolean
 }) {
+  const { t } = useTranslation()
   const unpublish = useUnpublishForm()
   const [copied, setCopied] = useState(false)
   const url = publicUrl(form.slug)
@@ -36,19 +38,19 @@ export function SharePanel({
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-6 px-4 py-10">
       <div>
-        <h2 className="font-display text-2xl font-semibold">Share</h2>
+        <h2 className="font-display text-2xl font-semibold">{t('builder.share.title')}</h2>
         <p className="mt-1.5 text-pretty text-text-muted">
           {live
-            ? 'Anyone with this link can fill in the form. They don’t need an account.'
+            ? t('builder.share.live')
             : form.liveVersion
-              ? 'The form is closed. The link shows “not accepting responses” until you publish again.'
-              : 'Publish the form to get a link people can fill in.'}
+              ? t('builder.share.closed')
+              : t('builder.share.unpublished')}
         </p>
       </div>
 
       <div className="flex flex-col gap-2">
         <label htmlFor="share-link" className="text-sm font-medium">
-          Link
+          {t('builder.share.link')}
         </label>
         <div className="flex gap-2">
           <input
@@ -59,20 +61,22 @@ export function SharePanel({
             className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface-muted px-3.5 text-base text-text sm:text-sm"
           />
           <Button variant="secondary" onClick={copy} disabled={!live} aria-live="polite">
-            {copied ? '✓ Copied' : 'Copy'}
+            {copied ? t('builder.share.copied') : t('builder.share.copy')}
           </Button>
         </div>
         {form.liveVersion && (
           <p className="text-sm text-text-muted">
-            Version {form.liveVersion.versionNumber}, published{' '}
-            {timeAgo(form.liveVersion.publishedAt)}
+            {t('builder.share.version', {
+              n: form.liveVersion.versionNumber,
+              when: timeAgo(form.liveVersion.publishedAt),
+            })}
           </p>
         )}
       </div>
 
       {live && (
         <section className="flex flex-col gap-3">
-          <h3 className="text-sm font-medium">QR code</h3>
+          <h3 className="text-sm font-medium">{t('builder.share.qr')}</h3>
           <QrCode url={url} fileName={`poppyform-${form.slug}`} />
         </section>
       )}
@@ -86,19 +90,19 @@ export function SharePanel({
               rel="noreferrer"
               className="inline-flex h-11 items-center rounded-full bg-surface px-5 font-medium shadow-[0_0_0_1px_var(--border)] hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              Open form ↗
+              {t('builder.share.open')}
             </a>
             <Button
               variant="danger"
               loading={unpublish.isPending}
               onClick={() => unpublish.mutate(form.id)}
             >
-              Stop accepting responses
+              {t('builder.share.stop')}
             </Button>
           </>
         ) : (
           <Button onClick={onPublish} loading={publishing}>
-            {form.liveVersion ? 'Publish again' : 'Publish'}
+            {form.liveVersion ? t('builder.share.publishAgain') : t('builder.share.publish')}
           </Button>
         )}
       </div>

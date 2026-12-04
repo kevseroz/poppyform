@@ -15,7 +15,8 @@ import {
 } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useEffect, useId, useRef, useState } from 'react'
-import { MAX_QUESTIONS, questionTypeLabel, type Question } from '@poppyform/shared'
+import { MAX_QUESTIONS, type Question } from '@poppyform/shared'
+import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/cn'
 import { HandleIcon } from './Handle'
@@ -28,6 +29,7 @@ const itemBase =
 const itemSelected = 'bg-accent/10 shadow-[inset_0_0_0_1px_var(--accent)]'
 
 function SortableQuestion({ question, number }: { question: Question; number: number }) {
+  const { t } = useTranslation()
   const selected = useBuilder((s) => s.selected === question.id)
   const rules = useBuilder(
     (s) => s.draft.rules.filter((r) => r.when.questionId === question.id).length,
@@ -55,7 +57,7 @@ function SortableQuestion({ question, number }: { question: Question; number: nu
       <button
         ref={setActivatorNodeRef}
         type="button"
-        aria-label={`Move question ${number}`}
+        aria-label={t('builder.list.move', { n: number })}
         className="mt-1.5 grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-text-muted/70 hover:text-text focus-visible:outline-2 focus-visible:outline-ring active:cursor-grabbing"
         {...attributes}
         {...listeners}
@@ -78,16 +80,16 @@ function SortableQuestion({ question, number }: { question: Question; number: nu
               !question.title && 'text-text-muted',
             )}
           >
-            {question.title || 'Untitled question'}
+            {question.title || t('builder.list.untitled')}
           </span>
           <span className="text-xs text-text-muted">
-            {questionTypeLabel[question.type]}
-            {question.required && ' · Required'}
+            {t(`questionTypes.${question.type}.label`)}
+            {question.required && ` · ${t('builder.list.required')}`}
             {rules > 0 && (
-              <span title={`${rules} logic rule${rules > 1 ? 's' : ''}`}>
+              <span title={t('builder.list.rules', { count: rules })}>
                 {' · '}
                 <span aria-hidden>↪</span>
-                <span className="sr-only">has logic rules</span> {rules}
+                <span className="sr-only">{t('builder.list.hasRules')}</span> {rules}
               </span>
             )}
           </span>
@@ -117,6 +119,7 @@ function ScreenItem({ id, label, detail }: { id: Selection; label: string; detai
 }
 
 function AddQuestion() {
+  const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
   const count = useBuilder((s) => s.draft.questions.length)
@@ -141,7 +144,7 @@ function AddQuestion() {
   if (count >= MAX_QUESTIONS) {
     return (
       <p className="px-2 text-sm text-text-muted">
-        A form can have up to {MAX_QUESTIONS} questions.
+        {t('builder.list.max', { count: MAX_QUESTIONS })}
       </p>
     )
   }
@@ -158,7 +161,7 @@ function AddQuestion() {
         <span aria-hidden className="text-lg leading-none">
           +
         </span>
-        Add question
+        {t('builder.list.add')}
       </Button>
       {open && (
         <div
@@ -179,6 +182,7 @@ function AddQuestion() {
 }
 
 export function QuestionList({ onOpenLogic }: { onOpenLogic: () => void }) {
+  const { t } = useTranslation()
   const questions = useBuilder((s) => s.draft.questions)
   const logicIssues = useLogicIssues().count
   const welcomeOn = useBuilder((s) => s.draft.screens.welcome.enabled)
@@ -199,28 +203,30 @@ export function QuestionList({ onOpenLogic }: { onOpenLogic: () => void }) {
   return (
     <div className="flex h-full flex-col gap-3 p-3">
       <h2 className="px-2 pt-1 text-xs font-semibold tracking-wide text-text-muted uppercase">
-        Questions <span className="tabular-nums">{questions.length}</span>
+        {t('builder.list.heading')} <span className="tabular-nums">{questions.length}</span>
       </h2>
       {logicIssues > 0 && (
         <div
           aria-live="polite"
           className="rounded-2xl bg-warning-soft px-3 py-2.5 text-sm text-warning"
         >
-          <p className="font-medium">
-            {logicIssues === 1 ? 'A logic rule needs' : `${logicIssues} logic rules need`} a look
-          </p>
-          <p className="mt-0.5 text-pretty">Moving or deleting questions changes where rules go.</p>
+          <p className="font-medium">{t('builder.list.logicNeeds', { count: logicIssues })}</p>
+          <p className="mt-0.5 text-pretty">{t('builder.list.logicWhy')}</p>
           <button
             type="button"
             onClick={onOpenLogic}
             className="mt-1 rounded-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring"
           >
-            Check logic
+            {t('builder.list.checkLogic')}
           </button>
         </div>
       )}
-      <nav aria-label="Form outline" className="-mx-1 flex-1 overflow-y-auto px-1">
-        <ScreenItem id="welcome" label="Welcome screen" detail={welcomeOn ? 'On' : 'Off'} />
+      <nav aria-label={t('builder.list.outline')} className="-mx-1 flex-1 overflow-y-auto px-1">
+        <ScreenItem
+          id="welcome"
+          label={t('builder.list.welcome')}
+          detail={welcomeOn ? t('builder.list.on') : t('builder.list.off')}
+        />
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
           <SortableContext
             items={questions.map((q) => q.id)}
@@ -233,7 +239,11 @@ export function QuestionList({ onOpenLogic }: { onOpenLogic: () => void }) {
             </ol>
           </SortableContext>
         </DndContext>
-        <ScreenItem id="thankYou" label="Thank-you screen" detail="Shown after the last question" />
+        <ScreenItem
+          id="thankYou"
+          label={t('builder.list.thankYou')}
+          detail={t('builder.list.thankYouDetail')}
+        />
       </nav>
       <AddQuestion />
     </div>

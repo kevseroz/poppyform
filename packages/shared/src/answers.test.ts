@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { emptyDraftContent, type Question } from './content'
-import { publishProblems, validateAnswer as v } from './answers'
+import { publishProblems, validateAnswer } from './answers'
+import { translate } from './messages'
+
+/** The check's message in English, as the tests read it. */
+const v = (q: Question, value: unknown) => {
+  const m = validateAnswer(q, value)
+  return m && translate('en', m)
+}
 
 const base = { id: 'q_aaaa', title: 'T', description: '', required: true }
 const opts = [
@@ -92,7 +99,7 @@ describe('validateAnswer', () => {
 
 describe('publishProblems', () => {
   it('publish: empty form', () =>
-    expect(publishProblems(emptyDraftContent()).map((p) => p.message)).toEqual([
+    expect(publishProblems(emptyDraftContent()).map((p) => translate('en', p.message))).toEqual([
       'Add at least one question.',
     ]))
   it('publish: no title + same option', () => {
@@ -106,7 +113,7 @@ describe('publishProblems', () => {
       ],
     }
     draft.questions.push(q)
-    expect(publishProblems(draft).map((p) => p.message)).toEqual([
+    expect(publishProblems(draft).map((p) => translate('en', p.message))).toEqual([
       'Question 1 needs a title.',
       'Question 1 has the same option twice.',
     ])

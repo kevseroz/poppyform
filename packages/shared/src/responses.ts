@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { Question } from './content'
+import { DEFAULT_LOCALE, type Locale } from './locales'
+import { translate } from './messages'
 
 /** Time windows the results pages can be filtered by. */
 export const RANGES = ['7d', '30d', '90d', 'all'] as const
@@ -9,27 +11,34 @@ export const rangeSchema = z.enum(RANGES).catch('all')
 export const OTHER_BUCKET = '__other'
 
 /** An answer as plain text: for the table, the response detail and the CSV. */
-export function formatAnswer(q: Question | undefined, value: unknown): string {
+export function formatAnswer(
+  q: Question | undefined,
+  value: unknown,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   if (value === undefined || value === null) return ''
+  const other = (text: string) => translate(locale, { key: 'answers.otherText', values: { text } })
   if (!q) return typeof value === 'string' ? value : JSON.stringify(value)
   const label = (id: unknown) =>
-    ('options' in q ? q.options.find((o) => o.id === id)?.label : undefined) ?? '(deleted option)'
+    ('options' in q ? q.options.find((o) => o.id === id)?.label : undefined) ??
+    translate(locale, 'answers.deletedOption')
 
   switch (q.type) {
     case 'single_choice': {
       const v = value as { optionId?: string; other?: string }
-      return v.other !== undefined ? `Other: ${v.other}` : label(v.optionId)
+      return v.other !== undefined ? other(v.other) : label(v.optionId)
     }
     case 'multiple_choice': {
       const v = value as { optionIds?: string[]; other?: string }
       const parts = (v.optionIds ?? []).map(label)
-      if (v.other) parts.push(`Other: ${v.other}`)
+      if (v.other) parts.push(other(v.other))
       return parts.join('; ')
     }
     case 'dropdown':
       return label(value)
     case 'yes_no':
-      return value === true ? 'Yes' : value === false ? 'No' : ''
+      if (typeof value !== 'boolean') return ''
+      return translate(locale, value ? 'answers.yes' : 'answers.no')
     default:
       return String(value)
   }

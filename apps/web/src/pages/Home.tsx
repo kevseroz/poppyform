@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, type CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { AppHeader } from '@/components/AppHeader'
 import { SiteFooter } from '@/components/SiteFooter'
@@ -16,41 +17,11 @@ const linkButton =
 const primaryLink = `${linkButton} bg-accent text-accent-fg hover:bg-accent-hover`
 const secondaryLink = `${linkButton} bg-surface text-text shadow-[0_0_0_1px_var(--border)] hover:bg-surface-muted`
 
-const features = [
-  {
-    title: 'One question at a time',
-    body: 'A calm screen for each question, with keyboard shortcuts and a progress bar. Easy to finish on a phone.',
-  },
-  {
-    title: 'Logic that skips the rest',
-    body: 'Send people to a later question based on their answer, so nobody sees questions that don’t apply to them.',
-  },
-  {
-    title: 'Your look',
-    body: 'Start from a theme or pick your own colors, font and corners. You get a warning if text gets hard to read.',
-  },
-  {
-    title: 'Answers at a glance',
-    body: 'A chart for every question, NPS worked out for you, searchable responses and a CSV export.',
-  },
-]
-
-const steps = [
-  {
-    title: 'Build',
-    body: 'Add questions, drag them into order and see a live preview. Everything saves as you type, with undo.',
-  },
-  {
-    title: 'Share',
-    body: 'Publish to a link or a QR code. Later edits stay private until you publish again.',
-  },
-  {
-    title: 'Read',
-    body: 'Responses arrive in a summary with charts, a searchable list and a spreadsheet download.',
-  },
-]
+const features = ['oneAtATime', 'logic', 'look', 'answers'] as const
+const steps = ['build', 'share', 'read'] as const
 
 export function Home() {
+  const { t } = useTranslation()
   const me = useMe()
   const loggedIn = !!me.data
   const page = useReveal<HTMLElement>()
@@ -74,30 +45,28 @@ export function Home() {
               style={delay(0)}
               className="rise-in max-w-xl font-display text-5xl leading-[1.05] font-bold tracking-[-0.02em] text-balance sm:text-6xl"
             >
-              Forms people enjoy filling in.
+              {t('home.title')}
             </h1>
             <p style={delay(90)} className="rise-in max-w-md text-lg text-pretty text-text-muted">
-              Build one-question-at-a-time forms with logic and your own look, share a link, and
-              read the answers on clear charts.
+              {t('home.lead')}
             </p>
             <div style={delay(180)} className="rise-in mt-2 flex flex-wrap items-start gap-3">
               {loggedIn ? (
                 <Link to="/forms" className={primaryLink}>
-                  Go to your forms
+                  {t('common.goToForms')}
                 </Link>
               ) : (
                 <>
                   <DemoButton />
                   <Link to="/signup" className={secondaryLink}>
-                    Start for free
+                    {t('home.start')}
                   </Link>
                 </>
               )}
             </div>
             {!loggedIn && (
               <p style={delay(260)} className="rise-in text-sm text-text-muted">
-                The demo needs no sign-up. It comes with sample forms and responses and is deleted
-                after 24 hours.
+                {t('home.demoNote')}
               </p>
             )}
           </div>
@@ -114,18 +83,20 @@ export function Home() {
             data-reveal
             className="font-display text-3xl font-semibold text-balance"
           >
-            Everything a good survey needs
+            {t('home.featuresTitle')}
           </h2>
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {features.map((f, i) => (
               <li
-                key={f.title}
+                key={f}
                 data-reveal
                 style={delay(i * 90)}
                 className="rounded-3xl bg-surface p-6 shadow-card"
               >
-                <h3 className="font-display text-lg font-semibold">{f.title}</h3>
-                <p className="mt-2 text-pretty text-text-muted">{f.body}</p>
+                <h3 className="font-display text-lg font-semibold">
+                  {t(`home.features.${f}.title`)}
+                </h3>
+                <p className="mt-2 text-pretty text-text-muted">{t(`home.features.${f}.body`)}</p>
               </li>
             ))}
           </ul>
@@ -137,11 +108,11 @@ export function Home() {
 
         <section aria-labelledby="how" className="flex flex-col gap-8">
           <h2 id="how" data-reveal className="font-display text-3xl font-semibold text-balance">
-            How it works
+            {t('home.howTitle')}
           </h2>
           <ol className="grid gap-8 md:grid-cols-3">
             {steps.map((s, i) => (
-              <li key={s.title} data-reveal style={delay(i * 120)} className="flex gap-4">
+              <li key={s} data-reveal style={delay(i * 120)} className="flex gap-4">
                 <span
                   aria-hidden
                   className="grid size-10 shrink-0 place-items-center rounded-full bg-accent/12 font-display text-lg font-semibold text-accent"
@@ -149,8 +120,10 @@ export function Home() {
                   {i + 1}
                 </span>
                 <div>
-                  <h3 className="font-display text-lg font-semibold">{s.title}</h3>
-                  <p className="mt-1 text-pretty text-text-muted">{s.body}</p>
+                  <h3 className="font-display text-lg font-semibold">
+                    {t(`home.steps.${s}.title`)}
+                  </h3>
+                  <p className="mt-1 text-pretty text-text-muted">{t(`home.steps.${s}.body`)}</p>
                 </div>
               </li>
             ))}
@@ -163,11 +136,9 @@ export function Home() {
             className="flex flex-col items-center gap-5 rounded-3xl bg-surface px-6 py-14 text-center shadow-card"
           >
             <h2 className="max-w-lg font-display text-3xl font-semibold text-balance">
-              See it with real data in one click
+              {t('home.ctaTitle')}
             </h2>
-            <p className="max-w-md text-pretty text-text-muted">
-              Four sample forms, a few hundred responses, every feature switched on.
-            </p>
+            <p className="max-w-md text-pretty text-text-muted">{t('home.ctaBody')}</p>
             <DemoButton className="items-center text-center" />
           </section>
         )}

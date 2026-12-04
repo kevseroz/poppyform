@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { QuestionSummary } from '@poppyform/shared'
 import { cn } from '@/lib/cn'
 
@@ -22,6 +23,7 @@ type Segment = { key: string; label: string; count: number; color: string }
 
 /** A part-of-the-whole strip: one rounded bar split into coloured segments. */
 export function ShareStrip({ segments, total }: { segments: Segment[]; total: number }) {
+  const { t } = useTranslation()
   const shown = segments.filter((s) => s.count > 0)
   return (
     <div
@@ -31,7 +33,7 @@ export function ShareStrip({ segments, total }: { segments: Segment[]; total: nu
       {shown.map((s) => (
         <span
           key={s.key}
-          title={`${s.label}: ${percent(s.count, total)}%`}
+          title={`${s.label}: ${t('results.percent', { value: percent(s.count, total) })}`}
           className="h-full first:rounded-l-full last:rounded-r-full"
           style={{ width: `${(s.count / total) * 100}%`, background: s.color }}
         />
@@ -54,6 +56,7 @@ function BarRow({
   color: string
   index: number
 }) {
+  const { t } = useTranslation()
   const share = percent(count, total)
   return (
     <li className="flex flex-col gap-1.5">
@@ -69,7 +72,7 @@ function BarRow({
           </span>
         </span>
         <span className="shrink-0 tabular-nums">
-          <span className="font-semibold">{share}%</span>
+          <span className="font-semibold">{t('results.percent', { value: share })}</span>
           <span className="text-text-muted"> · {count}</span>
         </span>
       </div>
@@ -89,12 +92,13 @@ function BarRow({
 
 /** Choice questions: a share strip (when answers add up to 100%) and one bar per option. */
 export function ChoiceChart({ q }: { q: QuestionSummary }) {
+  const { t } = useTranslation()
   const choices = q.choices ?? []
   const singleColour = q.type === 'date'
   // Colour by place in the form; "Other" (and dates) get their own fixed colours.
   const coloured = choices.map((c, i) => ({
     key: c.id,
-    label: c.label || 'Untitled option',
+    label: c.label || t('results.chart.untitledOption'),
     count: c.count,
     color: singleColour
       ? 'var(--series-1)'
@@ -113,7 +117,10 @@ export function ChoiceChart({ q }: { q: QuestionSummary }) {
 
   if (q.type === 'yes_no') {
     return (
-      <figure aria-label={`${q.title}: yes or no`} className="flex flex-col gap-4">
+      <figure
+        aria-label={t('results.chart.yesNo', { title: q.title })}
+        className="flex flex-col gap-4"
+      >
         <div className="grid grid-cols-2 gap-3">
           {coloured.map((c) => (
             <div key={c.key} className="rounded-2xl bg-surface-muted px-4 py-3">
@@ -126,10 +133,10 @@ export function ChoiceChart({ q }: { q: QuestionSummary }) {
                 {c.label}
               </p>
               <p className="mt-1 font-display text-3xl font-semibold tabular-nums">
-                {percent(c.count, q.answered)}%
+                {t('results.percent', { value: percent(c.count, q.answered) })}
               </p>
               <p className="text-xs text-text-muted tabular-nums">
-                {c.count} {c.count === 1 ? 'answer' : 'answers'}
+                {t('results.answers', { count: c.count })}
               </p>
             </div>
           ))}
@@ -140,7 +147,10 @@ export function ChoiceChart({ q }: { q: QuestionSummary }) {
   }
 
   return (
-    <figure aria-label={`${q.title}: answers per option`} className="flex flex-col gap-5">
+    <figure
+      aria-label={t('results.chart.perOption', { title: q.title })}
+      className="flex flex-col gap-5"
+    >
       {partOfWhole && rows.length > 1 && <ShareStrip segments={coloured} total={q.answered} />}
       <ul className="flex flex-col gap-3.5">
         {rows.map((r, i) => (
@@ -155,9 +165,7 @@ export function ChoiceChart({ q }: { q: QuestionSummary }) {
         ))}
       </ul>
       {q.type === 'multiple_choice' && (
-        <figcaption className="text-sm text-text-muted">
-          People could pick more than one, so the shares add up to more than 100%.
-        </figcaption>
+        <figcaption className="text-sm text-text-muted">{t('results.chart.multiNote')}</figcaption>
       )}
     </figure>
   )
@@ -167,26 +175,27 @@ const npsGroup = (v: number) => (v >= 9 ? 'promoter' : v >= 7 ? 'passive' : 'det
 
 /** NPS: the score, the three groups as one strip, and a column per score from 0 to 10. */
 export function NpsChart({ q }: { q: QuestionSummary }) {
+  const { t } = useTranslation()
   const nps = q.nps
   const dist = q.distribution ?? []
   const max = Math.max(1, ...dist.map((d) => d.count))
   const groups = nps
     ? ([
-        ['detractor', 'Detractors', '0–6', nps.detractors],
-        ['passive', 'Passives', '7–8', nps.passives],
-        ['promoter', 'Promoters', '9–10', nps.promoters],
+        ['detractor', t('results.chart.detractors'), '0–6', nps.detractors],
+        ['passive', t('results.chart.passives'), '7–8', nps.passives],
+        ['promoter', t('results.chart.promoters'), '9–10', nps.promoters],
       ] as const)
     : []
 
   return (
-    <figure aria-label={`${q.title}: Net Promoter Score`} className="flex flex-col gap-6">
+    <figure aria-label={t('results.chart.nps', { title: q.title })} className="flex flex-col gap-6">
       {nps && (
         <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
           <div>
             <p className="font-display text-5xl leading-none font-bold tabular-nums">
               {nps.score > 0 ? `+${nps.score}` : nps.score}
             </p>
-            <p className="mt-1.5 text-sm text-text-muted">NPS, from −100 to +100</p>
+            <p className="mt-1.5 text-sm text-text-muted">{t('results.chart.npsRange')}</p>
           </div>
           <div className="flex min-w-[14rem] flex-1 flex-col gap-2">
             <ShareStrip
@@ -206,7 +215,9 @@ export function NpsChart({ q }: { q: QuestionSummary }) {
                     className="size-2.5 rounded-full"
                     style={{ background: `var(--nps-${key})` }}
                   />
-                  <span className="font-semibold tabular-nums">{percent(n, q.answered)}%</span>
+                  <span className="font-semibold tabular-nums">
+                    {t('results.percent', { value: percent(n, q.answered) })}
+                  </span>
                   <span className="text-text-muted">
                     {label} ({range})
                   </span>
@@ -222,7 +233,11 @@ export function NpsChart({ q }: { q: QuestionSummary }) {
             <div
               key={d.value}
               className="flex h-full flex-1 flex-col items-center justify-end gap-1"
-              title={`Score ${d.value}: ${d.count} (${percent(d.count, q.answered)}%)`}
+              title={t('results.chart.score', {
+                value: d.value,
+                count: d.count,
+                share: t('results.percent', { value: percent(d.count, q.answered) }),
+              })}
             >
               <span className="text-xs text-text-muted tabular-nums">{d.count || ''}</span>
               <div
@@ -251,27 +266,28 @@ export function NpsChart({ q }: { q: QuestionSummary }) {
 
 /** Stars: the average and one bar per star count, darker for more stars. */
 export function StarChart({ q }: { q: QuestionSummary }) {
+  const { t, i18n } = useTranslation()
   const rows = [...(q.distribution ?? [])].reverse()
   const average = q.numbers?.average ?? 0
   return (
     <figure
-      aria-label={`${q.title}: answers per star rating`}
+      aria-label={t('results.chart.perStar', { title: q.title })}
       className="flex flex-wrap gap-x-10 gap-y-5"
     >
       <div>
         <p className="font-display text-5xl leading-none font-bold tabular-nums">
-          {average.toLocaleString('en-US', { maximumFractionDigits: 1 })}
+          {average.toLocaleString(i18n.language, { maximumFractionDigits: 1 })}
         </p>
         <p aria-hidden className="mt-2 text-lg tracking-widest text-(--seq-3)">
           {[1, 2, 3, 4, 5].map((n) => (n <= Math.round(average) ? '★' : '☆')).join('')}
         </p>
-        <p className="text-sm text-text-muted">average out of 5</p>
+        <p className="text-sm text-text-muted">{t('results.chart.outOf5')}</p>
       </div>
       <ul className="flex min-w-[14rem] flex-1 flex-col gap-3">
         {rows.map((d, i) => (
           <BarRow
             key={d.value}
-            label={`${d.value} ${d.value === 1 ? 'star' : 'stars'}`}
+            label={t('results.chart.stars', { count: d.value })}
             count={d.count}
             total={q.answered}
             color={`var(--seq-${d.value})`}

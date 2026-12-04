@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { createBrowserRouter, RouterProvider } from 'react-router'
 import { GuestOnly, RequireAuth } from '@/components/RequireAuth'
 import { meKey } from '@/features/auth/queries'
+import { setupI18n } from '@/i18n'
 import { ApiError } from '@/lib/api'
 import { FormsPage } from '@/pages/FormsPage'
 import { Home } from '@/pages/Home'
@@ -77,10 +78,13 @@ const router = createBrowserRouter([
   },
 ])
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <RouterProvider router={router} />
-    </QueryClientProvider>
-  </StrictMode>,
+// The language's text loads before the first paint, so nobody sees English flash first.
+void setupI18n().finally(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 )

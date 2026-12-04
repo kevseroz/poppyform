@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Trans, useTranslation } from 'react-i18next'
 import type {
   AnswerValue,
   MultipleChoiceAnswer,
@@ -21,12 +22,12 @@ export const OTHER = 'other'
 export const letter = (i: number) => (i < 26 ? String.fromCharCode(65 + i) : String(i + 1))
 
 /** Options in the order this person sees them, plus "Other" when allowed. */
-export function displayOptions(q: Question, order?: string[]): Option[] {
+export function displayOptions(q: Question, order?: string[], otherLabel = 'Other'): Option[] {
   if (!('options' in q)) return []
   const options = order
     ? order.map((id) => q.options.find((o) => o.id === id)).filter((o): o is Option => !!o)
     : q.options
-  const other = 'allowOther' in q && q.allowOther ? [{ id: OTHER, label: 'Other' }] : []
+  const other = 'allowOther' in q && q.allowOther ? [{ id: OTHER, label: otherLabel }] : []
   return [...options, ...other]
 }
 
@@ -74,6 +75,7 @@ function Choice({
   multiple?: boolean
   pointer?: ReturnType<typeof usePointerPick>
 }) {
+  const { t } = useTranslation()
   return (
     <label
       className={cn(choiceBase, checked ? choiceOn : choiceIdle)}
@@ -99,7 +101,7 @@ function Choice({
         {letter(index)}
       </span>
       <span className="flex-1 break-words">
-        {label || <span className="opacity-50">Empty option</span>}
+        {label || <span className="opacity-50">{t('fill.emptyOption')}</span>}
       </span>
       {checked && (
         <span aria-hidden className="text-(--f-accent)">
@@ -132,17 +134,18 @@ const lineInput =
   'w-full max-w-md border-b-2 border-(--f-line) bg-transparent pb-2 text-xl text-(--f-text) placeholder:text-(--f-muted)/70 focus-visible:border-(--f-accent) focus-visible:outline-none aria-invalid:border-(--f-danger)'
 
 function OtherInput({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLInputElement>(null)
   // Focused once when "Other" is picked: the next thing to do is type.
   useEffect(() => ref.current?.focus(), [])
   return (
     <input
       ref={ref}
-      aria-label="Your other answer"
+      aria-label={t('fill.otherAnswer')}
       value={value}
       maxLength={500}
       onChange={(e) => onChange(e.target.value)}
-      placeholder="Type your answer…"
+      placeholder={t('fill.otherPlaceholder')}
       className={cn(lineInput, 'mt-1 text-lg')}
     />
   )
@@ -159,12 +162,13 @@ function SingleChoice({
   onChange: AnswerChange
   order?: string[]
 }) {
+  const { t } = useTranslation()
   const name = useId()
   const pointer = usePointerPick()
   const isOther = !!value && 'other' in value
   return (
-    <Group legend={q.title || 'Options'} className="flex max-w-md flex-col gap-2">
-      {displayOptions(q, order).map((o, i) => (
+    <Group legend={q.title || t('fill.options')} className="flex max-w-md flex-col gap-2">
+      {displayOptions(q, order, t('fill.other')).map((o, i) => (
         <Choice
           key={o.id}
           name={name}
@@ -203,6 +207,7 @@ function MultipleChoice({
   onChange: AnswerChange
   order?: string[]
 }) {
+  const { t } = useTranslation()
   const name = useId()
   const ids = value?.optionIds ?? []
   const hasOther = value?.other !== undefined
@@ -210,19 +215,19 @@ function MultipleChoice({
     onChange(next.optionIds.length || next.other !== undefined ? next : undefined)
 
   return (
-    <Group legend={q.title || 'Options'} className="flex max-w-md flex-col gap-2">
+    <Group legend={q.title || t('fill.options')} className="flex max-w-md flex-col gap-2">
       {(q.minSelected || q.maxSelected) && (
         <p className="text-sm text-(--f-muted)">
           {q.minSelected && q.maxSelected
             ? q.minSelected === q.maxSelected
-              ? `Choose ${q.minSelected}`
-              : `Choose ${q.minSelected} to ${q.maxSelected}`
+              ? t('fill.chooseExactly', { count: q.minSelected })
+              : t('fill.chooseRange', { min: q.minSelected, max: q.maxSelected })
             : q.minSelected
-              ? `Choose at least ${q.minSelected}`
-              : `Choose up to ${q.maxSelected}`}
+              ? t('fill.chooseAtLeast', { count: q.minSelected })
+              : t('fill.chooseUpTo', { count: q.maxSelected ?? 0 })}
         </p>
       )}
-      {displayOptions(q, order).map((o, i) => (
+      {displayOptions(q, order, t('fill.other')).map((o, i) => (
         <Choice
           key={o.id}
           name={name}
@@ -259,13 +264,14 @@ function Rating({
   value: number | undefined
   onChange: AnswerChange
 }) {
+  const { t } = useTranslation()
   const name = useId()
   const pointer = usePointerPick()
   const pick = (n: number) => onChange(n, { advance: pointer.consume() })
 
   if (q.scale === 'stars') {
     return (
-      <Group legend={q.title || 'Rating'} className="flex flex-col gap-2">
+      <Group legend={q.title || t('fill.rating')} className="flex flex-col gap-2">
         <div className="flex gap-1">
           {[1, 2, 3, 4, 5].map((n) => (
             <label
@@ -279,7 +285,7 @@ function Rating({
                 checked={value === n}
                 onChange={() => pick(n)}
                 onKeyDown={pointer.onKeyDown}
-                aria-label={`${n} star${n > 1 ? 's' : ''}`}
+                aria-label={t('fill.stars', { count: n })}
                 className="sr-only"
               />
               <span aria-hidden>{value !== undefined && n <= value ? '★' : '☆'}</span>
@@ -292,7 +298,7 @@ function Rating({
   }
 
   return (
-    <Group legend={q.title || 'Score from 0 to 10'} className="flex max-w-lg flex-col gap-2">
+    <Group legend={q.title || t('fill.score')} className="flex max-w-lg flex-col gap-2">
       <div className="grid grid-cols-11 gap-1">
         {Array.from({ length: 11 }, (_, n) => (
           <label
@@ -339,14 +345,15 @@ function YesNo({
   value: boolean | undefined
   onChange: AnswerChange
 }) {
+  const { t } = useTranslation()
   const name = useId()
   const pointer = usePointerPick()
   return (
-    <Group legend={q.title || 'Yes or no'} className="flex max-w-xs gap-2">
+    <Group legend={q.title || t('fill.yesNo')} className="flex max-w-xs gap-2">
       {(
         [
-          [true, 'Yes'],
-          [false, 'No'],
+          [true, t('fill.yes')],
+          [false, t('fill.no')],
         ] as const
       ).map(([v, label], i) => (
         <Choice
@@ -378,7 +385,8 @@ function Answer({
   errorId: string
   invalid: boolean
 }) {
-  const label = q.title || 'Answer'
+  const { t } = useTranslation()
+  const label = q.title || t('fill.answer')
   const text = typeof value === 'string' ? value : ''
   const field = {
     'aria-label': label,
@@ -394,7 +402,7 @@ function Answer({
           {...field}
           value={text}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={q.placeholder || 'Type your answer here…'}
+          placeholder={q.placeholder || t('fill.typeHere')}
           maxLength={q.maxLength ?? undefined}
           className={lineInput}
         />
@@ -406,7 +414,7 @@ function Answer({
           rows={3}
           value={text}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={q.placeholder || 'Type your answer here…'}
+          placeholder={q.placeholder || t('fill.typeHere')}
           maxLength={q.maxLength ?? undefined}
           className={cn(lineInput, 'field-sizing-content resize-none')}
         />
@@ -421,7 +429,7 @@ function Answer({
           spellCheck={false}
           value={text}
           onChange={(e) => onChange(e.target.value)}
-          placeholder={q.placeholder || 'name@example.com'}
+          placeholder={q.placeholder || t('fill.emailPlaceholder')}
           className={lineInput}
         />
       )
@@ -436,7 +444,7 @@ function Answer({
           step={q.integer ? 1 : 'any'}
           value={typeof value === 'number' ? value : ''}
           onChange={(e) => onChange(e.target.value === '' ? undefined : e.target.valueAsNumber)}
-          placeholder="Type a number…"
+          placeholder={t('fill.typeNumber')}
           className={cn(lineInput, 'max-w-60')}
         />
       )
@@ -467,11 +475,11 @@ function Answer({
           className={cn(lineInput, 'appearance-none')}
         >
           <option value="" disabled>
-            Choose an option…
+            {t('fill.chooseOption')}
           </option>
-          {displayOptions(q, order).map((o) => (
+          {displayOptions(q, order, t('fill.other')).map((o) => (
             <option key={o.id} value={o.id}>
-              {o.label || 'Empty option'}
+              {o.label || t('fill.emptyOption')}
             </option>
           ))}
         </select>
@@ -531,6 +539,7 @@ function EditableAnswer({
   onEdit: QuestionEdit
   onAddOption?: () => void
 }) {
+  const { t } = useTranslation()
   switch (q.type) {
     case 'short_text':
     case 'long_text':
@@ -538,18 +547,18 @@ function EditableAnswer({
       return (
         <div className={staticLine}>
           <InlineText
-            label="Placeholder in editor"
+            label={t('fill.editor.placeholder')}
             value={q.placeholder}
-            placeholder={q.type === 'email' ? 'name@example.com' : 'Type your answer here…'}
+            placeholder={q.type === 'email' ? t('fill.emailPlaceholder') : t('fill.typeHere')}
             maxLength={100}
             onChange={(v) => onEdit({ placeholder: v }, 'placeholder')}
           />
         </div>
       )
     case 'number':
-      return <div className={cn(staticLine, 'max-w-60')}>Type a number…</div>
+      return <div className={cn(staticLine, 'max-w-60')}>{t('fill.typeNumber')}</div>
     case 'date':
-      return <div className={cn(staticLine, 'max-w-60')}>dd / mm / yyyy</div>
+      return <div className={cn(staticLine, 'max-w-60')}>{t('fill.editor.dateFormat')}</div>
     case 'single_choice':
     case 'multiple_choice':
     case 'dropdown': {
@@ -561,7 +570,7 @@ function EditableAnswer({
       return (
         <div className="flex max-w-xl flex-col gap-2">
           {q.type === 'dropdown' && (
-            <p className="text-sm text-(--f-muted)">Options in the dropdown</p>
+            <p className="text-sm text-(--f-muted)">{t('fill.editor.dropdownOptions')}</p>
           )}
           {q.options.map((o, i) => (
             <div key={o.id} className={staticChoice}>
@@ -573,9 +582,9 @@ function EditableAnswer({
                 <LetterBadge index={i} />
               )}
               <InlineText
-                label={`Option ${i + 1} in editor`}
+                label={t('fill.editor.option', { n: i + 1 })}
                 value={o.label}
-                placeholder={`Option ${i + 1}`}
+                placeholder={t('builder.options.option', { n: i + 1 })}
                 maxLength={200}
                 onChange={(v) => setLabel(o.id, v)}
                 className="flex-1 py-3"
@@ -585,7 +594,7 @@ function EditableAnswer({
           {'allowOther' in q && q.allowOther && (
             <div className={staticChoice}>
               <LetterBadge index={q.options.length} />
-              <span className="flex-1 text-(--f-muted)">Other</span>
+              <span className="flex-1 text-(--f-muted)">{t('fill.other')}</span>
             </div>
           )}
           {onAddOption && q.options.length < MAX_OPTIONS && (
@@ -594,7 +603,7 @@ function EditableAnswer({
               onClick={onAddOption}
               className="w-fit rounded-(--f-radius-sm) px-3 py-1.5 text-sm font-medium text-(--f-muted) hover:bg-(--f-accent)/8 hover:text-(--f-text) focus-visible:outline-2 focus-visible:outline-(--f-accent)"
             >
-              + Add option
+              {t('fill.editor.addOption')}
             </button>
           )}
         </div>
@@ -628,16 +637,16 @@ function EditableAnswer({
           )}
           <div className="flex justify-between gap-4 text-sm text-(--f-muted)">
             <InlineText
-              label="Low end label in editor"
+              label={t('fill.editor.low')}
               value={q.lowLabel}
-              placeholder="Low end label"
+              placeholder={t('fill.editor.lowPlaceholder')}
               maxLength={40}
               onChange={(v) => onEdit({ lowLabel: v }, 'lowLabel')}
             />
             <InlineText
-              label="High end label in editor"
+              label={t('fill.editor.high')}
               value={q.highLabel}
-              placeholder="High end label"
+              placeholder={t('fill.editor.highPlaceholder')}
               maxLength={40}
               onChange={(v) => onEdit({ highLabel: v }, 'highLabel')}
               className="text-right"
@@ -648,7 +657,7 @@ function EditableAnswer({
     case 'yes_no':
       return (
         <div className="flex max-w-xs gap-2">
-          {['Yes', 'No'].map((label, i) => (
+          {[t('fill.yes'), t('fill.no')].map((label, i) => (
             <div key={label} className={staticChoice}>
               <LetterBadge index={i} />
               {label}
@@ -667,7 +676,7 @@ export function QuestionView({
   error,
   order,
   onNext,
-  nextLabel = 'OK',
+  nextLabel,
   pending = false,
   onEdit,
   onAddOption,
@@ -685,6 +694,7 @@ export function QuestionView({
   onEdit?: QuestionEdit
   onAddOption?: () => void
 }) {
+  const { t } = useTranslation()
   const errorId = useId()
   const multiLine = question.type === 'long_text'
   return (
@@ -695,18 +705,20 @@ export function QuestionView({
       <h2 className="mt-2 text-2xl leading-snug font-semibold text-balance break-words sm:text-3xl">
         {onEdit ? (
           <InlineText
-            label="Question in editor"
+            label={t('fill.editor.question')}
             value={question.title}
-            placeholder="Your question here"
+            placeholder={t('fill.editor.questionPlaceholder')}
             maxLength={TEXT_MAX}
             onChange={(v) => onEdit({ title: v }, 'title')}
             suffix={question.required && <span className="text-(--f-accent)"> *</span>}
           />
         ) : (
           <>
-            {question.title || <span className="opacity-40">Your question here</span>}
+            {question.title || (
+              <span className="opacity-40">{t('fill.editor.questionPlaceholder')}</span>
+            )}
             {question.required && (
-              <span className="text-(--f-accent)" aria-label="(required)">
+              <span className="text-(--f-accent)" aria-label={t('fill.required')}>
                 {' '}
                 *
               </span>
@@ -717,9 +729,9 @@ export function QuestionView({
       {onEdit ? (
         <InlineText
           multiline
-          label="Description in editor"
+          label={t('fill.editor.description')}
           value={question.description}
-          placeholder="Add a description (optional)"
+          placeholder={t('fill.editor.descriptionPlaceholder')}
           maxLength={TEXT_MAX * 2}
           onChange={(v) => onEdit({ description: v }, 'description')}
           className="mt-2 text-(--f-muted)"
@@ -762,10 +774,14 @@ export function QuestionView({
           className="flex h-12 min-w-24 items-center justify-center gap-2 rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[opacity,scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent) disabled:opacity-60"
         >
           {pending && <Loader inline size={16} />}
-          {nextLabel}
+          {nextLabel ?? t('fill.ok')}
         </button>
         <span className="hidden text-sm text-(--f-muted) sm:inline">
-          press <kbd className="font-semibold">{multiLine ? 'Ctrl + Enter' : 'Enter ↵'}</kbd>
+          <Trans
+            i18nKey="fill.press"
+            values={{ keys: multiLine ? t('fill.ctrlEnter') : t('fill.enter') }}
+            components={{ kbd: <kbd className="font-semibold" /> }}
+          />
         </span>
       </div>
     </div>
@@ -815,27 +831,30 @@ export function WelcomeView({
   onStart?: () => void
   onEdit?: ScreenEdit
 }) {
+  const { t } = useTranslation()
   return (
     <div className="flex w-full max-w-xl flex-col items-start">
       <h1 className="w-full text-3xl leading-tight font-semibold text-balance sm:text-4xl">
         {onEdit ? (
           <InlineText
-            label="Welcome title in editor"
+            label={t('fill.editor.welcomeTitle')}
             value={screen.title}
-            placeholder="Welcome title"
+            placeholder={t('fill.editor.welcomeTitlePlaceholder')}
             maxLength={TEXT_MAX}
             onChange={(v) => onEdit('title', v)}
           />
         ) : (
-          screen.title || <span className="opacity-40">Welcome title</span>
+          screen.title || (
+            <span className="opacity-40">{t('fill.editor.welcomeTitlePlaceholder')}</span>
+          )
         )}
       </h1>
       {onEdit ? (
         <InlineText
           multiline
-          label="Welcome description in editor"
+          label={t('fill.editor.welcomeDescription')}
           value={screen.description}
-          placeholder="Add a description (optional)"
+          placeholder={t('fill.editor.descriptionPlaceholder')}
           maxLength={TEXT_MAX * 2}
           onChange={(v) => onEdit('description', v)}
           className="mt-3 w-full text-(--f-muted)"
@@ -852,9 +871,9 @@ export function WelcomeView({
         <span className="mt-8 flex h-12 items-center rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg)">
           <InlineText
             inline
-            label="Welcome button text in editor"
+            label={t('fill.editor.welcomeButton')}
             value={screen.buttonLabel}
-            placeholder="Start"
+            placeholder={t('fill.start')}
             maxLength={40}
             onChange={(v) => onEdit('buttonLabel', v)}
           />
@@ -865,7 +884,7 @@ export function WelcomeView({
           onClick={onStart}
           className="mt-8 flex h-12 items-center rounded-(--f-radius) bg-(--f-accent) px-6 font-semibold text-(--f-accent-fg) transition-[scale] duration-150 ease-out active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--f-accent)"
         >
-          {screen.buttonLabel || 'Start'}
+          {screen.buttonLabel || t('fill.start')}
         </button>
       )}
     </div>
@@ -881,6 +900,7 @@ export function ThankYouView({
   footer?: ReactNode
   onEdit?: ScreenEdit
 }) {
+  const { t } = useTranslation()
   return (
     <div className="flex max-w-md flex-col items-center text-center">
       <span
@@ -892,23 +912,25 @@ export function ThankYouView({
       <h1 className="mt-5 w-full text-2xl font-semibold text-balance sm:text-3xl">
         {onEdit ? (
           <InlineText
-            label="Thank-you title in editor"
+            label={t('fill.editor.thankYouTitle')}
             value={screen.title}
-            placeholder="Thank-you title"
+            placeholder={t('fill.editor.thankYouTitlePlaceholder')}
             maxLength={TEXT_MAX}
             onChange={(v) => onEdit('title', v)}
             className="text-center"
           />
         ) : (
-          screen.title || <span className="opacity-40">Thank-you title</span>
+          screen.title || (
+            <span className="opacity-40">{t('fill.editor.thankYouTitlePlaceholder')}</span>
+          )
         )}
       </h1>
       {onEdit ? (
         <InlineText
           multiline
-          label="Thank-you description in editor"
+          label={t('fill.editor.thankYouDescription')}
           value={screen.description}
-          placeholder="Add a description (optional)"
+          placeholder={t('fill.editor.descriptionPlaceholder')}
           maxLength={TEXT_MAX * 2}
           onChange={(v) => onEdit('description', v)}
           className="mt-2 w-full text-center text-(--f-muted)"

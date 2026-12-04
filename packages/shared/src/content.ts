@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { MsgKey } from './messages'
 import { defaultTheme, themeSchema } from './theme'
 
 /**
@@ -12,7 +13,7 @@ export const MAX_OPTIONS = 50
 export const TEXT_MAX = 500
 
 const id = (prefix: string) =>
-  z.string().regex(new RegExp(`^${prefix}_[a-z0-9]{4,16}$`), 'Invalid id.')
+  z.string().regex(new RegExp(`^${prefix}_[a-z0-9]{4,16}$`), 'fields.invalidId' satisfies MsgKey)
 
 export const optionSchema = z.object({
   id: id('o'),
@@ -94,7 +95,11 @@ export const questionSchema = z
   ])
   .superRefine((q, ctx) => {
     if (q.type === 'number' && q.min !== null && q.max !== null && q.min > q.max) {
-      ctx.addIssue({ code: 'custom', path: ['max'], message: 'Max must be at least min.' })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['max'],
+        message: 'fields.maxBelowMin' satisfies MsgKey,
+      })
     }
     if (
       q.type === 'multiple_choice' &&
@@ -102,7 +107,11 @@ export const questionSchema = z
       q.maxSelected !== null &&
       q.minSelected > q.maxSelected
     ) {
-      ctx.addIssue({ code: 'custom', path: ['maxSelected'], message: 'Max must be at least min.' })
+      ctx.addIssue({
+        code: 'custom',
+        path: ['maxSelected'],
+        message: 'fields.maxBelowMin' satisfies MsgKey,
+      })
     }
   })
 export type Question = z.infer<typeof questionSchema>
@@ -181,7 +190,11 @@ export const draftContentSchema = z
     const seen = new Set<string>()
     c.questions.forEach((q, i) => {
       if (seen.has(q.id)) {
-        ctx.addIssue({ code: 'custom', path: ['questions', i, 'id'], message: 'Duplicate id.' })
+        ctx.addIssue({
+          code: 'custom',
+          path: ['questions', i, 'id'],
+          message: 'fields.duplicateId' satisfies MsgKey,
+        })
       }
       seen.add(q.id)
     })

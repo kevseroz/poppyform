@@ -1,7 +1,16 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { CheckIcon } from '@/components/icons'
 import { cn } from '@/lib/cn'
 
-export type MenuItem = { label: string; onSelect: () => void; danger?: boolean }
+export type MenuItem = {
+  label: string
+  onSelect: () => void
+  danger?: boolean
+  /** Set on every item to make a pick-one list (the current one gets a check). */
+  checked?: boolean
+  /** The label's language, when it differs from the page's (e.g. "Türkçe"). */
+  lang?: string
+}
 
 /** A button that opens a small list of actions. Arrow keys move, Escape closes. */
 export function Menu({
@@ -10,6 +19,7 @@ export function Menu({
   children,
   className,
   bare = false,
+  up = false,
 }: {
   label: string
   items: MenuItem[]
@@ -17,6 +27,8 @@ export function Menu({
   className?: string
   /** Skip the round icon-button look, for a trigger with text in it. */
   bare?: boolean
+  /** Open above the button, for menus near the bottom of the page. */
+  up?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -26,9 +38,11 @@ export function Menu({
   useEffect(() => {
     if (!open) return
     const menuItems = () => [
-      ...(root.current?.querySelectorAll<HTMLElement>('[role=menuitem]') ?? []),
+      ...(root.current?.querySelectorAll<HTMLElement>('[role^=menuitem]') ?? []),
     ]
-    menuItems()[0]?.focus()
+    // Start on the current choice in a pick-one list, else on the first item.
+    const first = menuItems()
+    ;(first.find((el) => el.getAttribute('aria-checked') === 'true') ?? first[0])?.focus()
 
     const onPointerDown = (e: PointerEvent) => {
       if (!root.current?.contains(e.target as Node)) setOpen(false)
@@ -79,23 +93,29 @@ export function Menu({
           id={menuId}
           role="menu"
           aria-label={label}
-          className="absolute right-0 z-20 mt-1 w-44 origin-top-right rounded-2xl border border-border bg-surface p-1.5 shadow-pop"
+          className={cn(
+            'absolute right-0 z-20 w-44 rounded-2xl border border-border bg-surface p-1.5 shadow-pop',
+            up ? 'bottom-full mb-1 origin-bottom-right' : 'mt-1 origin-top-right',
+          )}
         >
           {items.map((item) => (
             <button
               key={item.label}
               type="button"
-              role="menuitem"
+              role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+              aria-checked={item.checked}
+              lang={item.lang}
               onClick={() => {
                 setOpen(false)
                 item.onSelect()
               }}
               className={cn(
-                'flex h-9 w-full items-center rounded-xl px-3 text-left hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none',
+                'flex h-9 w-full items-center justify-between gap-2 rounded-xl px-3 text-left hover:bg-surface-muted focus-visible:bg-surface-muted focus-visible:outline-none',
                 item.danger && 'text-danger',
               )}
             >
               {item.label}
+              {item.checked && <CheckIcon size={16} className="text-accent" />}
             </button>
           ))}
         </div>

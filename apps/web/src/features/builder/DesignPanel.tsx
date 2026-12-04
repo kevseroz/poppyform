@@ -9,7 +9,9 @@ import {
   themeProblems,
   type Theme,
 } from '@poppyform/shared'
+import { useTranslation } from 'react-i18next'
 import { Select } from '@/components/ui/Select'
+import { useMsg } from '@/i18n'
 import { fontFamily, loadThemeFont, themeStyle } from '@/features/form-view/themeStyle'
 import { cn } from '@/lib/cn'
 import { Segmented } from './Settings'
@@ -27,6 +29,7 @@ function ColorField({
   value: string
   onChange: (hex: string) => void
 }) {
+  const { t, i18n } = useTranslation()
   const id = useId()
   // The text box may hold a half-typed colour; it follows the theme when that changes
   // elsewhere (a preset, undo).
@@ -45,7 +48,7 @@ function ColorField({
       <div className="flex gap-2">
         <input
           type="color"
-          aria-label={`Pick the ${label.toLowerCase()} color`}
+          aria-label={t('design.pickColor', { name: label.toLocaleLowerCase(i18n.language) })}
           value={value}
           onChange={(e) => onChange(e.target.value)}
           className="h-11 w-14 shrink-0 cursor-pointer rounded-xl border border-border bg-surface p-1 focus-visible:outline-2 focus-visible:outline-ring [&::-moz-color-swatch]:rounded-lg [&::-moz-color-swatch]:border-none [&::-webkit-color-swatch]:rounded-lg [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch-wrapper]:p-0"
@@ -103,30 +106,35 @@ function PresetCard({
 }
 
 function PreviewTarget() {
+  const { t } = useTranslation()
   const draft = useBuilder((s) => s.draft)
   const selected = useBuilder((s) => s.selected)
   const select = useBuilder((s) => s.select)
   const { questions, screens } = draft
   return (
     <Select
-      label="Show in preview"
+      label={t('design.showInPreview')}
       value={selected ?? questions[0]?.id ?? ''}
       // With no questions yet, the preview shows a sample question (the placeholder).
-      placeholder="Sample question"
+      placeholder={t('design.sampleQuestion')}
       onChange={(value) => select(value)}
       options={[
-        ...(screens.welcome.enabled ? [{ value: 'welcome', label: 'Welcome screen' }] : []),
+        ...(screens.welcome.enabled
+          ? [{ value: 'welcome', label: t('builder.list.welcome') }]
+          : []),
         ...questions.map((q, i) => ({
           value: q.id,
-          label: `${i + 1}. ${q.title || 'Untitled question'}`.slice(0, 60),
+          label: `${i + 1}. ${q.title || t('builder.list.untitled')}`.slice(0, 60),
         })),
-        { value: 'thankYou', label: 'Thank-you screen' },
+        { value: 'thankYou', label: t('builder.list.thankYou') },
       ]}
     />
   )
 }
 
 export function DesignPanel() {
+  const { t } = useTranslation()
+  const tm = useMsg()
   const theme = useBuilder((s) => s.draft.theme)
   const updateTheme = useBuilder((s) => s.updateTheme)
   const setTheme = useBuilder((s) => s.setTheme)
@@ -140,14 +148,14 @@ export function DesignPanel() {
     <div className="flex flex-col gap-7 p-5">
       <section className="flex flex-col gap-3">
         <div className="flex items-baseline justify-between">
-          <h2 className={sectionTitle}>Themes</h2>
-          {!preset && <span className="text-xs text-text-muted">Custom</span>}
+          <h2 className={sectionTitle}>{t('design.themes')}</h2>
+          {!preset && <span className="text-xs text-text-muted">{t('design.custom')}</span>}
         </div>
         <div className="grid grid-cols-3 gap-3">
           {THEME_PRESETS.map((p) => (
             <PresetCard
               key={p.id}
-              name={p.name}
+              name={t(`themes.${p.id}`, p.name)}
               theme={p.theme}
               active={preset?.id === p.id}
               onPick={() => setTheme(p.theme)}
@@ -157,25 +165,23 @@ export function DesignPanel() {
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className={sectionTitle}>Colors</h2>
+        <h2 className={sectionTitle}>{t('design.colors')}</h2>
         <ColorField
-          label="Background"
+          label={t('design.background')}
           value={theme.colors.background}
           onChange={(background) => updateTheme({ colors: { background } }, 'background')}
         />
         <ColorField
-          label="Text"
+          label={t('design.text')}
           value={theme.colors.text}
           onChange={(text) => updateTheme({ colors: { text } }, 'text')}
         />
         <ColorField
-          label="Accent"
+          label={t('design.accent')}
           value={theme.colors.accent}
           onChange={(accent) => updateTheme({ colors: { accent } }, 'accent')}
         />
-        <p className="text-sm text-text-muted">
-          Softer shades, like hints and lines, are worked out from these three.
-        </p>
+        <p className="text-sm text-text-muted">{t('design.derived')}</p>
         {/* The live region stays mounted so screen readers announce warnings as they appear. */}
         <div aria-live="polite">
           {problems.length > 0 && (
@@ -185,7 +191,7 @@ export function DesignPanel() {
                   <span aria-hidden className="font-semibold text-warning">
                     !
                   </span>
-                  {p}
+                  {tm(p)}
                 </li>
               ))}
             </ul>
@@ -194,9 +200,9 @@ export function DesignPanel() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className={sectionTitle}>Font</h2>
+        <h2 className={sectionTitle}>{t('design.font')}</h2>
         <fieldset className="flex flex-col gap-1.5">
-          <legend className="sr-only">Font</legend>
+          <legend className="sr-only">{t('design.font')}</legend>
           {FONT_OPTIONS.map((f) => (
             <button
               key={f.id}
@@ -213,33 +219,34 @@ export function DesignPanel() {
               <span style={{ fontFamily: fontFamily(f.id) }} className="text-lg font-semibold">
                 {f.label}
               </span>
-              <span className="text-xs text-text-muted">{f.hint}</span>
+              <span className="text-xs text-text-muted">{t(`design.fonts.${f.id}`)}</span>
             </button>
           ))}
         </fieldset>
       </section>
 
       <section className="flex flex-col gap-4">
-        <h2 className={sectionTitle}>Shape</h2>
+        <h2 className={sectionTitle}>{t('design.shape')}</h2>
         <Segmented
-          label="Corners"
+          label={t('design.corners')}
           value={theme.radius}
-          options={RADIUS_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+          options={RADIUS_OPTIONS.map((o) => ({ value: o.id, label: t(`design.radius.${o.id}`) }))}
           onChange={(radius) => updateTheme({ radius })}
         />
         <Segmented
-          label="Background"
+          label={t('design.backgroundStyle')}
           value={theme.backgroundStyle}
-          options={BACKGROUND_OPTIONS.map((o) => ({ value: o.id, label: o.label }))}
+          options={BACKGROUND_OPTIONS.map((o) => ({
+            value: o.id,
+            label: t(`design.backgrounds.${o.id}`),
+          }))}
           onChange={(backgroundStyle) => updateTheme({ backgroundStyle })}
         />
       </section>
 
       <section className="flex flex-col gap-3 border-t border-border pt-5">
         <PreviewTarget />
-        <p className="text-sm text-pretty text-text-muted">
-          Design changes reach your public link when you publish, like question edits.
-        </p>
+        <p className="text-sm text-pretty text-text-muted">{t('design.publishNote')}</p>
       </section>
     </div>
   )

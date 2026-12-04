@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { draftContentSchema } from './content'
+import type { MsgKey } from './messages'
 import { themeSchema } from './theme'
 
 export const formStatusSchema = z.enum(['draft', 'published', 'archived'])
@@ -10,8 +11,8 @@ export const FORM_TITLE_MAX = 120
 const title = z
   .string()
   .trim()
-  .min(1, 'Give the form a title.')
-  .max(FORM_TITLE_MAX, `Keep the title under ${FORM_TITLE_MAX} characters.`)
+  .min(1, 'fields.titleRequired' satisfies MsgKey)
+  .max(FORM_TITLE_MAX, 'fields.titleTooLong' satisfies MsgKey)
 
 /** A form as the dashboard sees it. Questions and theme come with the builder (Aşama 3). */
 export const formSummarySchema = z.object({
@@ -64,9 +65,9 @@ export const updateFormSchema = z
     baseRevision: z.number().int().min(0).optional(),
   })
   .strict()
-  .refine((v) => Object.keys(v).length > 0, 'Send at least one field to change.')
+  .refine((v) => Object.keys(v).length > 0, 'fields.nothingToChange' satisfies MsgKey)
   .refine((v) => (v.draftContent === undefined) === (v.baseRevision === undefined), {
-    message: 'Send draftContent and baseRevision together.',
+    message: 'fields.draftNeedsRevision' satisfies MsgKey,
     path: ['baseRevision'],
   })
 export type UpdateFormInput = z.infer<typeof updateFormSchema>

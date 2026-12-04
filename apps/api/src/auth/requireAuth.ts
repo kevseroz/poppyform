@@ -13,13 +13,13 @@ declare global {
 
 export const requireAuth: RequestHandler = (req, _res, next) => {
   const userId = readSession(req.cookies?.[SESSION_COOKIE])
-  if (!userId) throw new HttpError(401, 'Log in to continue.')
+  if (!userId) throw new HttpError(401, 'errors.loginRequired')
   req.userId = userId
   next()
 }
 
 /** The logged-in user's id. Only call in routes behind requireAuth. */
 export function currentUserId(req: Request) {
-  if (!req.userId) throw new HttpError(401, 'Log in to continue.')
+  if (!req.userId) throw new HttpError(401, 'errors.loginRequired')
   return req.userId
 }

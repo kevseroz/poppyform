@@ -14,8 +14,8 @@ export type SaveStatus =
   | { kind: 'saved' }
   | { kind: 'pending' } // changed, waiting for the pause in typing
   | { kind: 'saving' }
-  | { kind: 'retrying'; message: string }
-  | { kind: 'invalid'; message: string } // can't be saved until a setting is fixed
+  | { kind: 'retrying' }
+  | { kind: 'invalid'; message: string } // a message key or API text; '' if unknown
   | { kind: 'conflict'; message: string } // saved elsewhere since we loaded
 
 const DEBOUNCE_MS = 800
@@ -58,7 +58,7 @@ export function useAutosave(formId: string, initialRevision: number) {
           }
         : {
             ok: false as const,
-            message: checked.error.issues[0]?.message ?? 'A setting is not valid.',
+            message: checked.error.issues[0]?.message ?? '',
           }
     }
 
@@ -105,7 +105,7 @@ export function useAutosave(formId: string, initialRevision: number) {
         } else if (err instanceof ApiError && err.status === 401) {
           stopped.current = true // the global handler sends the user to log in
         } else {
-          setStatus({ kind: 'retrying', message: 'Couldn’t save. Retrying…' })
+          setStatus({ kind: 'retrying' })
           schedule(retryMs.current)
           retryMs.current = Math.min(retryMs.current * 2, MAX_RETRY_MS)
         }

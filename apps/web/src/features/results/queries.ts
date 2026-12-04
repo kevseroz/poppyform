@@ -48,5 +48,6 @@ export function useDeleteResponse(formId: string) {
   })
 }
 
-export const csvUrl = (formId: string, range: Range) =>
-  `${import.meta.env.VITE_API_URL ?? '/api'}/forms/${formId}/responses.csv?range=${range}`
+/** lang: a plain link can't set Accept-Language, so the CSV's headings go in the URL. */
+export const csvUrl = (formId: string, range: Range, lang: string) =>
+  `${import.meta.env.VITE_API_URL ?? '/api'}/forms/${formId}/responses.csv?range=${range}&lang=${lang}`

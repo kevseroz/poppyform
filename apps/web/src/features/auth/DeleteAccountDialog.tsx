@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router'
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog'
 import { Input } from '@/components/ui/Input'
@@ -7,6 +8,7 @@ import { useDeleteAccount } from './queries'
 
 /** Deletes the account for good, after the person types their password again. */
 export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { t } = useTranslation()
   const remove = useDeleteAccount()
   const navigate = useNavigate()
   const [password, setPassword] = useState('')
@@ -32,20 +34,17 @@ export function DeleteAccountDialog({ open, onClose }: { open: boolean; onClose:
   return (
     <ConfirmDialog
       open={open}
-      title="Delete your account?"
-      confirmLabel="Delete account"
+      title={t('deleteAccount.title')}
+      confirmLabel={t('deleteAccount.confirm')}
       pending={remove.isPending}
       error={fieldError ? undefined : remove.error?.message}
       onConfirm={confirm}
       onClose={close}
     >
-      <p>
-        Your account, all your forms and all their responses are deleted right away. This can’t be
-        undone.
-      </p>
+      <p>{t('deleteAccount.body')}</p>
       <div className="mt-4 text-text">
         <Input
-          label="Your password"
+          label={t('deleteAccount.password')}
           type="password"
           autoComplete="current-password"
           value={password}

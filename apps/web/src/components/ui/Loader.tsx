@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/cn'
 
 const PETALS = [0, 72, 144, 216, 288]
@@ -10,7 +11,7 @@ const PETALS = [0, 72, 144, 216, 288]
  */
 export function Loader({
   size = 28,
-  label = 'Loading',
+  label,
   inline = false,
   className,
 }: {
@@ -19,6 +20,7 @@ export function Loader({
   inline?: boolean
   className?: string
 }) {
+  const { t } = useTranslation()
   const flower = (
     <svg width={size} height={size} viewBox="0 0 26 26" aria-hidden className="shrink-0">
       {PETALS.map((r, i) => (
@@ -40,7 +42,10 @@ export function Loader({
   if (inline) return <span className={cn('inline-flex', className)}>{flower}</span>
   return (
     // The app's accent unless a colour is passed (a themed form uses its own).
-    <output aria-label={label} className={cn('inline-flex', className ?? 'text-accent')}>
+    <output
+      aria-label={label ?? t('common.loading')}
+      className={cn('inline-flex', className ?? 'text-accent')}
+    >
       {flower}
     </output>
   )

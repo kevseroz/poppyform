@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { PublicForm } from '@poppyform/shared'
 import { CloseIcon, RestartIcon } from '@/components/icons'
 import { Button } from '@/components/ui/Button'
@@ -13,6 +14,7 @@ type Device = 'desktop' | 'phone'
  * with the current draft, its theme and its logic. Nothing is sent or saved.
  */
 export default function FullPreview({ title, onClose }: { title: string; onClose: () => void }) {
+  const { t } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
   const [device, setDevice] = useState<Device>('desktop')
   // Restarting remounts the form, which clears its answers.
@@ -35,7 +37,7 @@ export default function FullPreview({ title, onClose }: { title: string; onClose
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-label="Preview"
+      aria-label={t('builder.previewButton')}
       // Undo/redo shortcuts belong to the builder, not to the form being tried out.
       data-native-undo
       className="m-0 h-dvh max-h-none w-dvw max-w-none bg-surface-muted p-0 text-text backdrop:bg-transparent"
@@ -43,14 +45,14 @@ export default function FullPreview({ title, onClose }: { title: string; onClose
       <div className="flex h-full flex-col">
         <header className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-surface px-3 py-2 sm:px-4">
           <div className="min-w-0">
-            <p className="font-semibold">Preview</p>
+            <p className="font-semibold">{t('builder.previewButton')}</p>
             <p className="hidden text-sm text-text-muted sm:block">
-              Exactly what people see. Try it out: answers here aren’t saved.
+              {t('builder.preview.fullHint')}
             </p>
           </div>
           <div className="ml-auto flex items-center gap-2">
             <fieldset className="flex rounded-full bg-surface-muted p-1 text-xs font-medium">
-              <legend className="sr-only">Preview size</legend>
+              <legend className="sr-only">{t('builder.preview.size')}</legend>
               {(['desktop', 'phone'] as const).map((d) => (
                 <button
                   key={d}
@@ -58,21 +60,21 @@ export default function FullPreview({ title, onClose }: { title: string; onClose
                   aria-pressed={device === d}
                   onClick={() => setDevice(d)}
                   className={cn(
-                    'rounded-full px-3 py-1 capitalize focus-visible:outline-2 focus-visible:outline-ring',
+                    'rounded-full px-3 py-1 focus-visible:outline-2 focus-visible:outline-ring',
                     device === d ? 'bg-text text-bg' : 'text-text-muted hover:text-text',
                   )}
                 >
-                  {d}
+                  {t(`builder.preview.${d}`)}
                 </button>
               ))}
             </fieldset>
             <Button variant="ghost" size="sm" onClick={() => setRun((r) => r + 1)}>
               <RestartIcon size={16} />
-              <span className="hidden sm:inline">Restart</span>
+              <span className="hidden sm:inline">{t('builder.preview.restart')}</span>
             </Button>
             <Button variant="secondary" size="sm" onClick={() => ref.current?.close()}>
               <CloseIcon size={16} />
-              Close
+              {t('common.close')}
             </Button>
           </div>
         </header>

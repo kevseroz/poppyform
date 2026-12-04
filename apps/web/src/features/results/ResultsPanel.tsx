@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import type { TFunction } from 'i18next'
+import { useTranslation } from 'react-i18next'
 import {
-  questionTypeLabel,
   RANGES,
   type FormDetail,
   type QuestionSummary,
@@ -10,6 +11,7 @@ import {
 } from '@poppyform/shared'
 import { Button } from '@/components/ui/Button'
 import { publicUrl } from '@/features/builder/SharePanel'
+import { useNumber } from '@/i18n'
 import { cn } from '@/lib/cn'
 import { timeAgo } from '@/lib/time'
 import { Dropdown } from '@/components/ui/Select'
@@ -22,24 +24,18 @@ import {
   useResultsSummary,
 } from './queries'
 
-const rangeLabel: Record<Range, string> = {
-  '7d': 'Last 7 days',
-  '30d': 'Last 30 days',
-  '90d': 'Last 90 days',
-  all: 'All time',
-}
-
-function duration(seconds: number | null) {
+function duration(t: TFunction, seconds: number | null) {
   if (seconds === null) return '–'
   const s = Math.round(seconds)
-  if (s < 60) return `${s} s`
+  if (s < 60) return t('results.seconds', { s })
   const m = Math.floor(s / 60)
-  return m < 60 ? `${m} min ${s % 60} s` : `${Math.floor(m / 60)} h ${m % 60} min`
+  return m < 60
+    ? t('results.minutes', { m, s: s % 60 })
+    : t('results.hours', { h: Math.floor(m / 60), m: m % 60 })
 }
 
-const fmt = (n: number, digits = 1) => n.toLocaleString('en-US', { maximumFractionDigits: digits })
-
 export default function ResultsPanel({ form }: { form: FormDetail }) {
+  const { t, i18n } = useTranslation()
   const [view, setView] = useState<'summary' | 'table'>('summary')
   const [range, setRange] = useState<Range>('all')
 
@@ -47,11 +43,11 @@ export default function ResultsPanel({ form }: { form: FormDetail }) {
     <div className="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <fieldset className="flex rounded-full bg-surface-muted p-1 text-sm font-medium">
-          <legend className="sr-only">View</legend>
+          <legend className="sr-only">{t('results.view')}</legend>
           {(
             [
-              ['summary', 'Summary'],
-              ['table', 'All responses'],
+              ['summary', t('results.summary')],
+              ['table', t('results.allResponses')],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -72,18 +68,18 @@ export default function ResultsPanel({ form }: { form: FormDetail }) {
         </fieldset>
         <div className="flex items-center gap-2">
           <Dropdown
-            aria-label="Time range"
+            aria-label={t('results.timeRange')}
             variant="pill"
             value={range}
             onChange={(value) => setRange(value as Range)}
-            options={RANGES.map((r) => ({ value: r, label: rangeLabel[r] }))}
+            options={RANGES.map((r) => ({ value: r, label: t(`results.ranges.${r}`) }))}
           />
           <a
-            href={csvUrl(form.id, range)}
+            href={csvUrl(form.id, range, i18n.language)}
             download
             className="inline-flex h-9 items-center rounded-full bg-surface px-4 text-sm font-medium shadow-[0_0_0_1px_var(--border)] hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
-            Download CSV
+            {t('results.downloadCsv')}
           </a>
         </div>
       </div>
@@ -111,20 +107,21 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 function Card({ q, children }: { q: QuestionSummary; children: ReactNode }) {
+  const { t } = useTranslation()
   return (
     <section className="flex flex-col gap-5 rounded-3xl border border-border bg-surface p-5 shadow-card sm:p-6">
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-xs font-semibold tracking-wide text-text-muted uppercase">
-            {questionTypeLabel[q.type]}
-            {q.removed && ' · No longer in the form'}
+            {t(`questionTypes.${q.type}.label`)}
+            {q.removed && ` · ${t('results.removed')}`}
           </p>
           <h3 className="mt-1 font-display text-lg leading-snug font-semibold text-balance break-words">
-            {q.title || 'Untitled question'}
+            {q.title || t('builder.list.untitled')}
           </h3>
         </div>
         <span className="shrink-0 text-sm text-text-muted tabular-nums">
-          {q.answered} {q.answered === 1 ? 'answer' : 'answers'}
+          {t('results.answers', { count: q.answered })}
         </span>
       </header>
       {children}
@@ -133,11 +130,12 @@ function Card({ q, children }: { q: QuestionSummary; children: ReactNode }) {
 }
 
 function Latest({ q }: { q: QuestionSummary }) {
+  const { t } = useTranslation()
   if (!q.latest?.length) return null
   return (
     <div>
       {q.type !== 'short_text' && q.type !== 'long_text' && q.type !== 'email' && (
-        <p className="mb-2 text-sm font-medium">Latest “Other” answers</p>
+        <p className="mb-2 text-sm font-medium">{t('results.latestOther')}</p>
       )}
       <ul className="flex flex-col divide-y divide-border">
         {q.latest.map((l, i) => (
@@ -152,10 +150,12 @@ function Latest({ q }: { q: QuestionSummary }) {
 }
 
 function QuestionResult({ q }: { q: QuestionSummary }) {
+  const { t } = useTranslation()
+  const fmt = useNumber()
   if (q.answered === 0) {
     return (
       <Card q={q}>
-        <p className="text-sm text-text-muted">No answers yet.</p>
+        <p className="text-sm text-text-muted">{t('results.noAnswers')}</p>
       </Card>
     )
   }
@@ -177,10 +177,10 @@ function QuestionResult({ q }: { q: QuestionSummary }) {
         <Card q={q}>
           {q.numbers && (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Stat label="Average" value={fmt(q.numbers.average)} />
-              <Stat label="Median" value={fmt(q.numbers.median)} />
-              <Stat label="Lowest" value={fmt(q.numbers.min)} />
-              <Stat label="Highest" value={fmt(q.numbers.max)} />
+              <Stat label={t('results.average')} value={fmt(q.numbers.average)} />
+              <Stat label={t('results.median')} value={fmt(q.numbers.median)} />
+              <Stat label={t('results.lowest')} value={fmt(q.numbers.min)} />
+              <Stat label={t('results.highest')} value={fmt(q.numbers.max)} />
             </div>
           )}
         </Card>
@@ -188,7 +188,7 @@ function QuestionResult({ q }: { q: QuestionSummary }) {
     case 'date':
       return (
         <Card q={q}>
-          <p className="text-sm font-medium">Most picked dates</p>
+          <p className="text-sm font-medium">{t('results.mostPicked')}</p>
           <ChoiceChart q={q} />
         </Card>
       )
@@ -200,8 +200,7 @@ function QuestionResult({ q }: { q: QuestionSummary }) {
           <Latest q={q} />
           {q.answered > (q.latest?.length ?? 0) && (
             <p className="text-sm text-text-muted">
-              Showing the latest {q.latest?.length}. All {q.answered} are in “All responses” and the
-              CSV.
+              {t('results.showingLatest', { shown: q.latest?.length ?? 0, total: q.answered })}
             </p>
           )}
         </Card>
@@ -210,15 +209,14 @@ function QuestionResult({ q }: { q: QuestionSummary }) {
 }
 
 function NoResponses({ form }: { form: FormDetail }) {
+  const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
   const live = form.status === 'published'
   return (
     <div className="rounded-3xl border-2 border-dashed border-border px-6 py-14 text-center">
-      <p className="font-display text-2xl font-semibold">No responses yet</p>
+      <p className="font-display text-2xl font-semibold">{t('results.noResponses')}</p>
       <p className="mx-auto mt-1.5 max-w-sm text-pretty text-text-muted">
-        {live
-          ? 'Share the link and answers will show up here as they come in.'
-          : 'Publish the form, then share its link to start collecting answers.'}
+        {live ? t('results.noResponsesLive') : t('results.noResponsesDraft')}
       </p>
       {live && (
         <Button
@@ -230,7 +228,7 @@ function NoResponses({ form }: { form: FormDetail }) {
             window.setTimeout(() => setCopied(false), 1500)
           }}
         >
-          {copied ? '✓ Link copied' : 'Copy link'}
+          {copied ? t('results.linkCopied') : t('results.copyLink')}
         </Button>
       )}
     </div>
@@ -238,11 +236,12 @@ function NoResponses({ form }: { form: FormDetail }) {
 }
 
 function SummaryView({ form, range }: { form: FormDetail; range: Range }) {
+  const { t, i18n } = useTranslation()
   const summary = useResultsSummary(form.id, range)
 
   if (summary.isPending) {
     return (
-      <div aria-label="Loading results" className="flex flex-col gap-4">
+      <div aria-label={t('results.loading')} className="flex flex-col gap-4">
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {Array.from({ length: 4 }, (_, i) => (
             <div key={i} className="h-24 animate-pulse rounded-2xl bg-surface-muted" />
@@ -255,10 +254,10 @@ function SummaryView({ form, range }: { form: FormDetail; range: Range }) {
   if (summary.isError) {
     return (
       <div className="rounded-3xl bg-surface-muted px-6 py-12 text-center">
-        <p className="font-display text-xl font-semibold">The results didn’t load</p>
+        <p className="font-display text-xl font-semibold">{t('results.loadFailed')}</p>
         <p className="mt-1.5 text-text-muted">{summary.error.message}</p>
         <Button variant="secondary" className="mt-4" onClick={() => summary.refetch()}>
-          Try again
+          {t('common.tryAgain')}
         </Button>
       </div>
     )
@@ -273,40 +272,40 @@ function SummaryView({ form, range }: { form: FormDetail; range: Range }) {
         <StatCard
           icon="responses"
           color="var(--series-1)"
-          label="Responses"
-          value={totals.completed.toLocaleString('en-US')}
+          label={t('results.responses')}
+          value={totals.completed.toLocaleString(i18n.language)}
         />
         <StatCard
           icon="rate"
           color="var(--series-3)"
-          label="Completion rate"
+          label={t('results.completion')}
           value={
-            totals.completionRate === null ? '–' : `${Math.round(totals.completionRate * 100)}%`
+            totals.completionRate === null
+              ? '–'
+              : t('results.percent', { value: Math.round(totals.completionRate * 100) })
           }
-          hint={`${totals.completed} of ${totals.started} who started`}
+          hint={t('results.ofStarted', { completed: totals.completed, started: totals.started })}
         />
         <StatCard
           icon="time"
           color="var(--series-7)"
-          label="Typical time"
-          value={duration(totals.medianSeconds)}
-          hint="median"
+          label={t('results.typicalTime')}
+          value={duration(t, totals.medianSeconds)}
+          hint={t('results.medianHint')}
         />
         <StatCard
           icon="latest"
           color="var(--series-2)"
-          label="Latest response"
+          label={t('results.latest')}
           value={totals.lastCompletedAt ? timeAgo(totals.lastCompletedAt) : '–'}
         />
       </div>
       {totals.completed > 0 && totals.completed < 5 && (
-        <p className="text-sm text-text-muted">
-          Only a few answers so far, so the numbers will still move a lot.
-        </p>
+        <p className="text-sm text-text-muted">{t('results.fewAnswers')}</p>
       )}
       {totals.completed === 0 ? (
         <p className="rounded-3xl bg-surface-muted px-6 py-10 text-center text-text-muted">
-          No responses in this time range.
+          {t('results.noneInRange')}
         </p>
       ) : (
         questions.map((q) => <QuestionResult key={q.id} q={q} />)
@@ -398,6 +397,7 @@ function Cell({ column, value }: { column: ResultColumn; value: string | undefin
 }
 
 function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
+  const { t, i18n } = useTranslation()
   const [search, setSearch] = useState('')
   const q = useDebounced(search.trim(), 300)
   const [page, setPage] = useState(1)
@@ -419,7 +419,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
   return (
     <div className="flex flex-col gap-4">
       <label className="relative flex items-center sm:w-80">
-        <span className="sr-only">Search answers</span>
+        <span className="sr-only">{t('results.searchLabel')}</span>
         <svg
           width="16"
           height="16"
@@ -437,7 +437,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search typed answers"
+          placeholder={t('results.searchPlaceholder')}
           className="h-11 w-full rounded-full border border-border bg-surface pr-4 pl-10 text-base text-text placeholder:text-text-muted focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring"
         />
       </label>
@@ -448,12 +448,12 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
         </p>
       ) : data.isPending ? (
         <div
-          aria-label="Loading responses"
+          aria-label={t('results.loadingResponses')}
           className="h-72 animate-pulse rounded-3xl bg-surface-muted"
         />
       ) : total === 0 ? (
         <p className="rounded-3xl bg-surface-muted px-6 py-10 text-center text-text-muted">
-          {q ? `No responses match “${q}”.` : 'No responses in this time range.'}
+          {q ? t('results.noMatch', { query: q }) : t('results.noneInRange')}
         </p>
       ) : (
         <>
@@ -465,7 +465,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                     scope="col"
                     className="sticky left-0 z-10 border-b border-border bg-surface-muted px-5 py-3.5 whitespace-nowrap uppercase shadow-[1px_0_0_var(--border)]"
                   >
-                    Submitted
+                    {t('results.submitted')}
                   </th>
                   {columns.map((c) => (
                     <th
@@ -478,8 +478,10 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                       )}
                     >
                       <span className="line-clamp-2 text-pretty" title={c.title}>
-                        {c.title || 'Untitled question'}
-                        {c.removed && <span className="font-normal"> (removed)</span>}
+                        {c.title || t('builder.list.untitled')}
+                        {c.removed && (
+                          <span className="font-normal"> {t('results.removedColumn')}</span>
+                        )}
                       </span>
                     </th>
                   ))}
@@ -505,7 +507,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                         }}
                         className="rounded-sm text-left font-medium text-accent underline-offset-4 group-hover:underline focus-visible:outline-2 focus-visible:outline-ring"
                       >
-                        {new Date(row.completedAt).toLocaleString('en-GB', {
+                        {new Date(row.completedAt).toLocaleString(i18n.language, {
                           day: 'numeric',
                           month: 'short',
                           hour: '2-digit',
@@ -528,7 +530,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
           </TableFrame>
           <div className="flex items-center justify-between gap-3 text-sm">
             <p className="text-text-muted tabular-nums">
-              {first}–{last} of {total.toLocaleString('en-US')}
+              {t('results.pageOf', { first, last, total })}
             </p>
             <div className="flex gap-2">
               <Button
@@ -537,7 +539,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                 disabled={page === 1}
                 onClick={() => setPage((p) => p - 1)}
               >
-                Previous
+                {t('results.previous')}
               </Button>
               <Button
                 variant="secondary"
@@ -545,7 +547,7 @@ function ResponsesTable({ form, range }: { form: FormDetail; range: Range }) {
                 disabled={last >= total}
                 onClick={() => setPage((p) => p + 1)}
               >
-                Next
+                {t('results.next')}
               </Button>
             </div>
           </div>
@@ -568,6 +570,7 @@ function ResponseDialog({
   columns: ResultColumn[]
   onClose: () => void
 }) {
+  const { t, i18n } = useTranslation()
   const ref = useRef<HTMLDialogElement>(null)
   const remove = useDeleteResponse(form.id)
   const [confirming, setConfirming] = useState(false)
@@ -594,20 +597,26 @@ function ResponseDialog({
           <div className="flex items-start justify-between gap-4">
             <div>
               <h2 id="response-title" className="font-display text-xl font-semibold">
-                Response
+                {t('results.response')}
               </h2>
               <p className="mt-0.5 text-sm text-text-muted">
-                {new Date(row.completedAt).toLocaleString('en-GB', {
-                  dateStyle: 'medium',
-                  timeStyle: 'short',
-                })}{' '}
-                · version {row.versionNumber} · {row.device} · took{' '}
-                {duration((Date.parse(row.completedAt) - Date.parse(row.startedAt)) / 1000)}
+                {t('results.meta', {
+                  date: new Date(row.completedAt).toLocaleString(i18n.language, {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }),
+                  version: row.versionNumber,
+                  device: t(`results.devices.${row.device}`, row.device),
+                  duration: duration(
+                    t,
+                    (Date.parse(row.completedAt) - Date.parse(row.startedAt)) / 1000,
+                  ),
+                })}
               </p>
             </div>
             <button
               type="button"
-              aria-label="Close"
+              aria-label={t('common.close')}
               onClick={onClose}
               className="grid size-9 shrink-0 place-items-center rounded-full text-xl text-text-muted hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-ring"
             >
@@ -619,7 +628,9 @@ function ResponseDialog({
               .filter((c) => row.answers[c.id] !== undefined)
               .map((c) => (
                 <div key={c.id}>
-                  <dt className="text-sm text-text-muted">{c.title || 'Untitled question'}</dt>
+                  <dt className="text-sm text-text-muted">
+                    {c.title || t('builder.list.untitled')}
+                  </dt>
                   <dd className="mt-0.5 break-words whitespace-pre-line">{row.answers[c.id]}</dd>
                 </div>
               ))}
@@ -628,9 +639,9 @@ function ResponseDialog({
             {remove.error && <p className="mr-auto text-sm text-danger">{remove.error.message}</p>}
             {confirming ? (
               <>
-                <span className="mr-auto text-sm">Delete this response for good?</span>
+                <span className="mr-auto text-sm">{t('results.deleteConfirm')}</span>
                 <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-                  Keep it
+                  {t('results.keep')}
                 </Button>
                 <Button
                   variant="danger"
@@ -638,12 +649,12 @@ function ResponseDialog({
                   loading={remove.isPending}
                   onClick={() => remove.mutate(row.id, { onSuccess: onClose })}
                 >
-                  Delete response
+                  {t('results.delete')}
                 </Button>
               </>
             ) : (
               <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
-                Delete response…
+                {t('results.deleteStart')}
               </Button>
             )}
           </div>

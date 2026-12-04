@@ -68,7 +68,7 @@ export function ResultsShowcase() {
 
       <div className="grid gap-4 sm:grid-cols-3">
         {stats.map((s, i) => (
-          <div key={s.label} data-reveal style={delay(i * 90)}>
+          <div key={s.icon} data-reveal style={delay(i * 90)}>
             <StatCard icon={s.icon} color={s.color} label={s.label} value={s.value} />
           </div>
         ))}
